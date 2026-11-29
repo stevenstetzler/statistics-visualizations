@@ -62,5 +62,5 @@ The factor ~2 on the 4-obs case is plausibly down to the impact criterion/horizo
   (b) a small closed loop near rho ~ 2.5e-3, rho_dot ~ -0.004: there the point-mass perigee distance peaks at ~6650 km, 4% above 6378 km, a thin "graze but miss" band (sensitive to the Earth radius used).
   I therefore also draw (blue dotted) the closest approach within +/-4 d (past or future), which gives the paper's vertical curve at rho ~ 6e-3. The paper's exact definition is not stated; this is my inference.
 * Not converged: 268 of 40000 grid points for 7 obs (0.5") at rho ~ 1e-3, rho_dot > 0.017 (RMS > 100), hatched, not plotted.
-* The two-tracklet RMS minimum is at (rho, rho_dot) = (3.3e-3 au, -3.4e-3 au/d), about 4.9e5 km, consistent with ~20 h before impact at ~7 km/s closing speed... roughly, as the true object was ~0.0035 au away.
+* The two-tracklet RMS minimum is at (rho, rho_dot) = (3.3e-3 au, -3.4e-3 au/d), about 4.9e5 km, i.e. a distance of the order expected for an object that struck the Earth ~20 h after discovery.
 * Contour shapes were compared with the paper figure by eye only (no digitised data).
