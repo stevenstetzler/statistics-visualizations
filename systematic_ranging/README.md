@@ -69,3 +69,8 @@ The factor ~2 on the 4-obs case is plausibly down to the impact criterion/horizo
 First tracklet only (4 obs, 0.5"). The weighted quadratic fit of the data gives curvature x = +13.6 +/- 4.3, y = -8.6 +/- 4.3 arcsec/h^2
 (a straight line, i.e. rho -> infinity, would cost Q = 13.8 from curvature alone). Models at several (rho, rho_dot) each refit their own attributable;
 almost all of their Q is the curvature mismatch (Q_quad column), the remaining 2 dof contribute < 0.7. The information is real but modest, which is why the valley is broad.
+
+### Curvature split: `curvature_components.py`, `curvature_components.png`, `curvature_components.txt`
+Sky curvature = [(a_obj - a_obs)_perp - 2 rho_dot n'] / rho. The observer-minus-object term is dominated by Earth's rotation (diurnal, A1);
+Earth's gravity on the object and the Sun/Moon/Jupiter-minus-Earth-orbital remainder are < 1 arcsec/h^2. The analytic sum agrees with the numerically measured curvature to ~0.5 arcsec/h^2.
+Which observations enter the fit: always the raw RA/Dec of each observation (4, or 7 for two tracklets), never the straight-line attributable (only the starting guess).
