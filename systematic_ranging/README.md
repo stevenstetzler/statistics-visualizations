@@ -74,3 +74,9 @@ almost all of their Q is the curvature mismatch (Q_quad column), the remaining 2
 Sky curvature = [(a_obj - a_obs)_perp - 2 rho_dot n'] / rho. The observer-minus-object term is dominated by Earth's rotation (diurnal, A1);
 Earth's gravity on the object and the Sun/Moon/Jupiter-minus-Earth-orbital remainder are < 1 arcsec/h^2. The analytic sum agrees with the numerically measured curvature to ~0.5 arcsec/h^2.
 Which observations enter the fit: always the raw RA/Dec of each observation (4, or 7 for two tracklets), never the straight-line attributable (only the starting guess).
+
+### Two-tracklet case (`python curvature_demo.py 7`, `python curvature_components.py 7`)
+Outputs `*_two_tracklets.png/.txt`, plus `curvature_timeseries[_two_tracklets].png`. The same split is tested pointwise in time: the analytic A + B + G agrees with the numerical
+second derivative of the model's predicted track to 0.01-0.03 arcsec/h^2 across the arc (4 and 7 obs). With 7 obs the data curvature is x = +20.7 +/- 0.7, y = -9.8 +/- 0.7 arcsec/h^2
+(6x tighter than 4 obs) and the x-curvature of the best-fit model changes from +3 to +38 arcsec/h^2 over the arc (the diurnal term follows the Earth's rotation), so the data also constrain a
+time-varying (non-quadratic) part: Q_cubic is large for models whose mean curvature matches but whose time dependence differs (`curvature_demo_two_tracklets.txt`).

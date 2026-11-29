@@ -1,10 +1,11 @@
+4 observations, sigma = 0.5"
 data curvature (weighted quadratic fit of the 4 obs): x = +13.6 +/- 4.3,  y = -8.6 +/- 4.3  arcsec/hour^2
 zero curvature (straight line, i.e. rho -> infinity) would give Q_quad = 13.8
-(curvature = coefficient c2 in pos = c0 + c1 t + c2 t^2, t in hours; 4 obs, 0.5" errors)
+(curvature = coefficient c2 in pos = c0 + c1 t + c2 t^2, t in hours from the mean obs time)
 
-model                       rho[au]   rhodot sqrt(Q/m)       Q |  curv_x  curv_y ["/h^2] | Q_quad Q_other
-best fit                     0.0036  -0.0027      0.17    0.24 |   +13.3    -8.9           |   0.01    0.23
-valley, far                  0.1004  +0.0255      1.00    7.96 |    +5.0    -0.5           |   7.49    0.46
-valley, near                 0.0015  -0.0044      1.07    9.20 |   +13.1   -21.7           |   9.06    0.15
-off valley (rho_dot>0)       0.0036  +0.0099      4.48  160.29 |   +68.4   -10.1           | 159.66    0.63
-off valley (rho_dot<<0)      0.0036  -0.0099      2.64   55.67 |   -18.7    -8.2           |  55.30    0.37
+model                         rho[au]   rhodot sqrt(Q/m)       Q |  curv_x  curv_y ["/h^2] |  Q_quad Q_cubic Q_higher
+best fit                       0.0036  -0.0027      0.17    0.24 |   +13.3    -8.9           |    0.01    0.23     0.00
+valley, far                    0.1004  +0.0255      1.00    7.96 |    +5.0    -0.5           |    7.49    0.46     0.00
+valley, near                   0.0015  -0.0044      1.07    9.20 |   +13.1   -21.7           |    9.06    0.14     0.00
+off valley (rho_dot higher)    0.0036  +0.0099      4.48  160.29 |   +68.4   -10.1           |  159.66    0.54     0.00
+off valley (rho_dot lower)     0.0036  -0.0099      2.64   55.67 |   -18.7    -8.2           |   55.30    0.33     0.00
