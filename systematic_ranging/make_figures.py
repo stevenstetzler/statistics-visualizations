@@ -60,7 +60,7 @@ def rms_map(ax, d, conv, fill=True, sym_curve=True):
     ax.contour(X, Y, d["E"], levels=[0], colors="k", linestyles="--", linewidths=1.3)
     ax.contour(X, Y, d["dmin"], levels=[float(d["R_EARTH_AU"])], colors="r", linestyles="-.", linewidths=1.3)
     if sym_curve:   # time-symmetric closest approach (+/-4 d): vertical curve like the paper's
-        ax.contour(X, Y, d["dmin_sym"], levels=[float(d["R_EARTH_AU"])], colors="tab:blue", linestyles=(0, (3, 1, 1, 1, 1, 1)), linewidths=1.1)
+        ax.contour(X, Y, d["dmin_sym"], levels=[float(d["R_EARTH_AU"])], colors="tab:blue", linestyles="dotted", linewidths=1.1)
     if bad.any():
         ax.contourf(X, Y, bad.astype(float), levels=[0.5, 1.5], colors="none", hatches=["xxx"])
     ax.set_xscale("log"); ax.set_xlim(*XLIM); ax.set_ylim(*YLIM)
@@ -74,7 +74,11 @@ def maps(sig="default", conv="sqrtQ"):
         d = np.load(f"sr_n{n}_sig{sig}.npz")
         fig, ax = plt.subplots(figsize=(6.2, 5))
         cs = rms_map(ax, d, conv)
-        ax.set_title(f"2008 TC3 normalized RMS {lab}, {desc}\n(sigma={'0.5' if sig=='default' else sig}\"; dashed: parabolic; red dash-dot: grazing impact, forward 2 d; blue: closest approach within +/-4 d)", fontsize=9)
+        ax.set_title(f"2008 TC3 normalized RMS {lab}, {desc}, sigma={'0.5' if sig=='default' else sig}\"", fontsize=9)
+        from matplotlib.lines import Line2D
+        ax.legend(handles=[Line2D([], [], c="k", ls="--", label="parabolic (E=0)"),
+                           Line2D([], [], c="r", ls="-.", label="grazing impact, fwd 2 d"),
+                           Line2D([], [], c="tab:blue", ls=":", label="closest approach, +/-4 d")], loc="upper right", fontsize=7, framealpha=0.85)
         fig.colorbar(cs, ax=ax, label=f"normalized RMS {lab}", ticks=[0.5, 1, 2, 3, 5, 10, 20, 50, 200])
         suffix = ("" if conv == "sqrtQm" else "_sqrtQ") if sig == "default" else f"_sigma{sig}" + ("" if conv == "sqrtQm" else "_sqrtQ")
         fig.tight_layout(); fig.savefig(f"rms_{name}{suffix}.png", dpi=170); plt.close(fig)
