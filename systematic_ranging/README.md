@@ -64,3 +64,8 @@ The factor ~2 on the 4-obs case is plausibly down to the impact criterion/horizo
 * Not converged: 268 of 40000 grid points for 7 obs (0.5") at rho ~ 1e-3, rho_dot > 0.017 (RMS > 100), hatched, not plotted.
 * The two-tracklet RMS minimum is at (rho, rho_dot) = (3.3e-3 au, -3.4e-3 au/d), about 4.9e5 km, i.e. a distance of the order expected for an object that struck the Earth ~20 h after discovery.
 * Contour shapes were compared with the paper figure by eye only (no digitised data).
+
+## Why one tracklet constrains (rho, rho_dot): `curvature_demo.py`, `curvature_demo.png`, `curvature_demo.txt`
+First tracklet only (4 obs, 0.5"). The weighted quadratic fit of the data gives curvature x = +13.6 +/- 4.3, y = -8.6 +/- 4.3 arcsec/h^2
+(a straight line, i.e. rho -> infinity, would cost Q = 13.8 from curvature alone). Models at several (rho, rho_dot) each refit their own attributable;
+almost all of their Q is the curvature mismatch (Q_quad column), the remaining 2 dof contribute < 0.7. The information is real but modest, which is why the valley is broad.
