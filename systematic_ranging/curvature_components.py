@@ -160,3 +160,8 @@ for ax, a, lab in zip(axs, "xy", [r"$\alpha\cos\delta$", r"$\delta$"]):
 axs[0].legend(fontsize=7, loc="best"); axs[0].set_title(f"x-curvature along the valley floor ({N} obs)"); axs[1].set_title("y-curvature along the valley floor")
 fig.tight_layout(); fig.savefig(f"curvature_components{SUF}.png", dpi=170)
 open(f"curvature_components{SUF}.txt", "w").write("\n".join(rows) + "\n")
+
+import json
+best = components(ib, jb)
+json.dump(dict(N=N, data_curv=[cd_["x"], cd_["y"]], sig_curv=float(sc), rr=rr, vals=vals, tc=tc.tolist(), xdd=xdd.tolist(), ydd=ydd.tolist(),
+               t_an=t_an.tolist(), ser=ser, best=best, best_ij=[int(ib), int(jb)], pointwise=rows[-1]), open(f"curvature_components{SUF}.json", "w"))

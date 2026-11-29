@@ -62,6 +62,7 @@ lines = [f"{N} observations, sigma = {sig}\"",
          f"zero curvature (straight line, i.e. rho -> infinity) would give Q_quad = {(quad(xo)[2]**2+quad(yo)[2]**2)/Cov[2,2]:.1f}",
          "(curvature = coefficient c2 in pos = c0 + c1 t + c2 t^2, t in hours from the mean obs time)", "",
          f"{'model':28s} {'rho[au]':>8s} {'rhodot':>8s} {'sqrt(Q/m)':>9s} {'Q':>7s} | {'curv_x':>7s} {'curv_y':>7s} [\"/h^2] | {'Q_quad':>7s} {'Q_cubic':>7s} {'Q_higher':>8s}"]
+MODELS_JSON = []
 fig = plt.figure(figsize=(12, 9)); gs = fig.add_gridspec(2, 2)
 axm = fig.add_subplot(gs[0, 0]); axr = fig.add_subplot(gs[0, 1]); axx = fig.add_subplot(gs[1, 0]); axy = fig.add_subplot(gs[1, 1])
 rms_map(axm, d, "sqrtQm", fill=True, sym_curve=False)
@@ -78,6 +79,7 @@ for (name, (i, j)), c in zip(models, cols):
     axr.plot((((af - P["a"][0] + np.pi) % (2 * np.pi) - np.pi) * np.cos(dref)) / S.ARCSEC / 60, (df - P["d"][0]) / S.ARCSEC / 60, c=c, lw=1.2)
     axm.plot(r_, rd_, "o", c=c, mec="w", ms=8, zorder=6)
     qq, qc, qh = qdecomp(xo - xk, yo - yk)
+    MODELS_JSON.append(dict(name=name, i=int(i), j=int(j), rho=float(r_), rhod=float(rd_), rms=float(R[i, j]), Q=float(Q[i, j]), cx=float(quad(xk)[2]), cy=float(quad(yk)[2]), Qquad=float(qq), Qcubic=float(qc), Qhigher=float(qh)))
     lines.append(f"{name:28s} {r_:8.4f} {rd_:+8.4f} {R[i,j]:9.2f} {Q[i,j]:7.2f} | {quad(xk)[2]:+7.1f} {quad(yk)[2]:+7.1f}           | {qq:7.2f} {qc:7.2f} {qh:8.2f}")
 axx.errorbar(tmin_obs, xo, yerr=sig, fmt="ko", mfc="w", ms=7, capsize=3, zorder=8, label=f"observations ({sig}\" bars)")
 axy.errorbar(tmin_obs, yo, yerr=sig, fmt="ko", mfc="w", ms=7, capsize=3, zorder=8)
@@ -88,4 +90,7 @@ axr.set_title("Same tracks, un-magnified (arcmin from first obs)", fontsize=9)
 axr.set_xlabel(r"$\Delta\alpha\cos\delta$ [arcmin]"); axr.set_ylabel(r"$\Delta\delta$ [arcmin]"); axr.grid(alpha=0.25)
 axr.plot((P["a"] - P["a"][0]) * np.cos(dref) / S.ARCSEC / 60, (P["d"] - P["d"][0]) / S.ARCSEC / 60, "ko", mfc="w")
 fig.tight_layout(); fig.savefig(f"curvature_demo{SUF}.png", dpi=170)
+import json
+json.dump(dict(N=N, data_curv=[quad(xo)[2], quad(yo)[2]], sig_curv=float(np.sqrt(Cov[2, 2])), zero_curv_Q=float((quad(xo)[2]**2 + quad(yo)[2]**2) / Cov[2, 2]), models=MODELS_JSON),
+          open(f"curvature_demo{SUF}.json", "w"))
 open(f"curvature_demo{SUF}.txt", "w").write("\n".join(lines) + "\n"); print("\n".join(lines))

@@ -3,6 +3,8 @@
 Reproduces the normalized astrometric RMS maps in (rho, rho_dot) for the first tracklet (4 obs, 43.2 min) and first two
 tracklets (7 obs, 99.4 min), 0.5" weights.
 
+Web write-up: open `index.html` (needs an HTTP server, e.g. `python -m http.server` from the repo root, because it loads ES modules and the KaTeX files in `../dof/vendor`). `export_web_data.py` regenerates `data.js` from the cached grids.
+
 ## Files
 | File | Purpose |
 |---|---|
