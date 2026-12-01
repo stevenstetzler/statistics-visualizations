@@ -48,7 +48,7 @@ ol.pipe li{counter-increment:s;background:var(--panel);border:1px solid var(--li
 ol.pipe li::before{content:"Step " counter(s);display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:2px}
 ol.pipe li b{display:block;font-size:14.5px;margin-bottom:3px}
 ol.pipe li.here{border-color:var(--blue);box-shadow:0 0 0 2px color-mix(in srgb,var(--blue) 25%,transparent)}
-ol.pipe li.here::after{content:"this page";position:absolute;top:8px;right:10px;font-size:11px;font-weight:600;color:var(--blue)}
+ol.pipe li.here::after{content:"covered here";position:absolute;top:8px;right:10px;font-size:11px;font-weight:600;color:var(--blue)}
 @media (max-width:760px){ol.pipe{grid-template-columns:1fr 1fr}}
 @media (max-width:460px){ol.pipe{grid-template-columns:1fr}}
 
@@ -82,7 +82,7 @@ ul.notice li{margin:5px 0}
 <main>
 <nav class="top"><a href="../index.html">← Statistics visualizations</a></nav>
 <h1>Measuring the Cosmic Ruler with the Lyα Forest</h1>
-<p class="lead">A walkthrough of the DESI Lyman-α BAO analysis, starting from raw quasar spectra, using the public DR1 data.</p>
+<p class="lead">A walkthrough of the DESI Lyman-α BAO analysis, from raw quasar spectra toward the BAO measurement, using the public DR1 data.</p>
 
 <h2>What we are trying to accomplish</h2>
 <p>Sound waves that rippled through the early universe left a preferred length, the <b>baryon acoustic oscillation (BAO) scale</b>, imprinted in how matter is clustered. Its physical size, the sound horizon \(r_d \approx 147\) Mpc, is known from the cosmic microwave background. Measuring how large it <em>appears</em> on the sky, and along our line of sight, gives distances: a standard ruler.</p>
@@ -104,15 +104,15 @@ $$\alpha_\parallel=\frac{D_H(z_{\rm eff})/r_d}{\left[D_H(z_{\rm eff})/r_d\right]
 <h2>The pipeline, and where this page sits</h2>
 <ol class="pipe">
   <li class="here"><b>Spectra</b>Pick the quasars, coadd their exposures, locate the forest in each spectrum.</li>
-  <li><b>Transmission field δ</b>Estimate each quasar's unabsorbed continuum, then measure the fluctuation \(\delta=f/(\bar F C)-1\).</li>
+  <li class="here"><b>Transmission field δ</b>Estimate each quasar's unabsorbed continuum, then measure the fluctuation \(\delta=f/(\bar F C)-1\).</li>
   <li><b>Correlations</b>Average products \(\delta_i\delta_j\) of pixel pairs into \(\xi(r_\parallel,r_\perp)\), plus the covariance.</li>
   <li><b>Fit</b>Fit a BAO model to \(\xi\) to get \(\alpha_\parallel\) and \(\alpha_\perp\).</li>
 </ol>
-<p>This page covers <b>step 1</b>. Its job is to build intuition for what the raw material looks like: how many quasars there are, what a single spectrum contains, and how noisy the forest is. That noisiness is the reason the rest of the pipeline is statistical.</p>
+<p>This page covers <b>steps 1 and 2</b>. Step 1 builds intuition for the raw material: how many quasars there are, what a single spectrum contains, and how noisy the forest is. Step 2 turns the spectra into the transmission field \(\delta\) and checks the result against DESI's own published file. That noisiness is the reason the rest of the pipeline is statistical.</p>
 
 <div class="callout warn">
 <p><b>Why DR1 and not DR2?</b> The paper analyzes DESI DR2, whose spectra and catalogs are not public yet; the DESI release page lists only the Early Data Release and DR1, and the paper's Zenodo record contains only figure-level data. DR1 is public and was analyzed with the same method (DESI2024-IV), so it lets us walk the whole pipeline.</p>
-<p><b>Blinding.</b> The public DR1 δ and correlation files are labelled <code>BLINDING = desi_y1</code>. A fit to them in step 4 will likely return blinded values, not the published DR1 numbers in the table above. That does not affect the steps shown here.</p>
+<p><b>Blinding.</b> The public DR1 δ and correlation files are labelled <code>BLINDING = desi_y1</code>. For δ this turned out to be only a label (see Fig 6), but a fit to the correlation files in step 4 will likely return blinded values, not the published DR1 numbers in the table above.</p>
 </div>
 
 <h2>Step 1: the data</h2>
@@ -155,6 +155,7 @@ $$\alpha_\parallel=\frac{D_H(z_{\rm eff})/r_d}{\left[D_H(z_{\rm eff})/r_d\right]
 <ul class="notice">
   <li><b>The forest is the jagged part blueward of Lyα.</b> The broad bump at about 5330 Å is the quasar's own Lyα emission. Everything bluer carries absorption from intergalactic hydrogen at redshifts below the quasar's. The smooth quasar light underneath is called the <em>continuum</em>.</li>
   <li><b>Two forest regions.</b> Region A covers rest-frame 1040–1205 Å, which here lands at about 4560–5280 Å observed. Region B (rest frame 920–1020 Å, about 4030–4470 Å) is bluer than Lyβ, where Lyα and higher-order Lyman absorption are mixed, and is noisier. The paper treats the two regions as separate tracers.</li>
+  <li><b>The broad trough next to the Lyβ marker (near 4520 Å) is not Lyβ.</b> It is a damped Lyα absorber (DLA) at \(z=2.72\), found in step 2. Strong absorbers like this are masked before the forest is used.</li>
   <li><b>Why the right-hand side matters too.</b> The C IV and C III] lines at 6790 and 8360 Å are not part of the forest. In the analysis they supply a small spectrophotometric calibration correction (from the C III region) and a way to find broad absorption line quasars (C IV), whose absorption would otherwise contaminate the forest.</li>
   <li><b>Coadding.</b> The four exposures were taken on different nights and tiles. Each has a forest S/N of 1.8–2.0 per pixel; the coadd has 3.8, which is \(\sqrt4\) times larger, as expected for four equally deep exposures.</li>
   <li><b>Cross-check against DESI's own number.</b> The public δ file for this sky region lists this quasar with a mean forest S/N of 3.81, matching the 3.8 we measure from the coadd.</li>
@@ -190,21 +191,122 @@ $$\alpha_\parallel=\frac{D_H(z_{\rm eff})/r_d}{\left[D_H(z_{\rm eff})/r_d\right]
   <li>The forest has S/N of order 1 per pixel, so everything that follows is a statistical estimate over a very large sample.</li>
 </ul>
 
+<!-- ================= STEP 2 ================= -->
+<h2>Step 2: from spectra to the transmission field δ</h2>
+<p>The quantity the BAO measurement is built from is the <b>flux-transmission field</b>: how much more or less light survives at each forest pixel than expected without large-scale structure,</p>
+$$\delta_q(\lambda)=\frac{f_q(\lambda)}{\bar F(\lambda)\,C_q(\lambda)}-1 .$$
+<p>Here \(f_q\) is the measured flux of quasar \(q\), and \(\bar F C_q\) is the expected flux: the unabsorbed quasar continuum \(C_q\) times the mean transmission \(\bar F\). We never see the continuum under the absorption, so it has to be inferred. The paper models the product as one universal function of rest-frame wavelength, scaled by a straight line per quasar (its eq. 2):</p>
+$$\bar F C_q(\lambda)=\bar C(\lambda_{\rm RF})\,\bigl(a_q+b_q\,x\bigr),\qquad x\in[0,1]\ \text{over rest-frame }1040\text{–}1205\ \text{Å (in }\log\lambda).$$
+<p>The two numbers \(a_q\) and \(b_q\) are fitted separately for every quasar.</p>
+
+<div class="callout">
+<p><b>What can be done from one healpix, and what cannot.</b> The per-quasar part (selecting pixels, masking, fitting \(a_q,b_q\), computing \(\delta\)) can be done anywhere. The <em>global</em> functions it needs are fitted iteratively over the whole sample (5 iterations over about 447,000 DR1 quasars): the mean continuum shape \(\bar C(\lambda_{\rm RF})\), a small observed-frame correction to the mean transmission, and the variance functions \(\eta(\lambda)\) and \(\sigma^2_{\rm LSS}(\lambda)\). A single healpix has 84 usable quasars, so I read DESI's published values instead (Fig 5). Everything else below I implemented myself, following the settings and source of picca v9.0.0, the code behind the DR1 δ files.</p>
+</div>
+
+<h3>The recipe</h3>
+<ol class="notice">
+  <li><b>Select the forest pixels.</b> Keep observed 3600–5772 Å and rest-frame 1040–1204.8 Å on the 0.8 Å grid (2,716 pixels). For the 84 quasars with \(z>2.1\) this is 50,968 pixels.</li>
+  <li><b>Correct the calibration.</b> Divide the flux by the mean transmission measured in the C III region of the same spectra (a factor of 0.96–1.05, largest near 3600–4000 Å, Fig 5d) and scale the inverse variance by its square.</li>
+  <li><b>Mask contaminants</b> (these pixels are removed, not down-weighted):
+    <ul>
+      <li>four sky and interstellar lines in the observed frame (Ca K 3933–3936 Å, Ca H 3967–3971 Å, a sky line at 5570–5587 Å, Na 5886–5903 Å): 319 pixels;</li>
+      <li>damped Lyα absorbers (DLAs). For each DLA in the catalog (700,847 candidates, 24,949 after the cuts used for DR1: both the CNN and GP finders above 0.5 confidence, \(\log N_{\rm HI}>20.3\), S/N above 3) I compute the Voigt-profile transmission of its Lyα and Lyβ lines and remove pixels where it falls below 0.8: 473 pixels;</li>
+      <li>broad absorption line (BAL) troughs: at the velocities of each C IV trough, remove the matching wavelengths of 18 absorption lines (C IV itself, Lyα, Lyβ, N V, Si IV, O VI and others): 4,592 pixels.</li>
+    </ul></li>
+  <li><b>Drop short forests</b> with fewer than 150 good pixels (1 of the 84 quasars). Of the 82 forests that remain at the end, 12 have a DLA in the catalog and 23 a BAL flag.</li>
+  <li><b>Fit the continuum</b> by minimizing
+    $$\chi^2=\sum_i w_i\,\bigl(f_i-C_i\bigr)^2-\sum_i \ln w_i,\qquad w_i=\Bigl[\eta\,/\,{\rm ivar}_i+C_i^2\,\sigma^2_{\rm LSS}\Bigr]^{-1},$$
+    where \(w_i\) is the inverse variance of the flux: the (rescaled) pipeline noise plus the real fluctuation we are trying to measure. The log term matters because \(w\) depends on \(C\). One more quasar is rejected here (a negative continuum).</li>
+  <li><b>Compute \(\delta\) and its weight.</b> \(\delta=f/(\bar F C_q)-1\), with the small observed-frame stack correction included in \(\bar F\), and the weight is the inverse of \(\eta\,\sigma^2_{\rm pipe}+7.5\,\sigma^2_{\rm LSS}\) in \(\delta\) units (the factor 7.5 is a setting of the DR1 baseline).</li>
+</ol>
+<p>Result: <b>82 forests with 45,212 usable pixels</b> (about 10% of the window pixels were masked).</p>
+
+<!-- ============ FIG 4 ============ -->
+<h2><span class="fignum">Fig 4</span>One quasar, from flux to δ</h2>
+<figure>
+  <div class="img"><a href="figures/fig04_continuum_fit.png"><img src="figures/fig04_continuum_fit.png" alt="Top: the forest region of the example quasar at redshift 3.38 from 4557 to 5280 angstroms, with noisy flux in gray, its smoothed version in blue, and the fitted continuum model as a black curve that falls gently from about 1.1 to 0.8 then rises to 2 at the red end; a narrow orange band at the blue edge marks pixels removed by the DLA mask. Bottom: delta per pixel as gray points scattered between about minus 1.5 and plus 1, with a blue smoothed curve oscillating around zero with amplitude of about 0.5."></a></div>
+  <figcaption>The example quasar from Fig 2, in region A only. <b>Top:</b> coadded flux, the fitted model \(\bar F C_q\) (black), and the same multiplied by the small observed-frame correction (orange dashed; the two nearly coincide). <b>Bottom:</b> the resulting \(\delta\) per pixel (gray) and a weighted 10 Å smoothing (blue). The orange band marks pixels removed by the DLA mask.</figcaption>
+</figure>
+<h3>How to read it</h3>
+<ul class="notice">
+  <li><b>The trough near 4520 Å in Fig 2 is a DLA</b>, not Lyβ: the catalog lists one at \(z=2.721\) with \(\log N_{\rm HI}=20.75\), whose Lyα line sits at \(1215.67\times3.721\approx4523\) Å. Region A starts in the DLA's red damping wing, so only its first 6 pixels (about 4557–4562 Å) fall below the 0.8 transmission cut, and 896 of 902 pixels survive.</li>
+  <li><b>The continuum is smooth.</b> The fit gives \(a_q=0.72\) and \(b_q=0.43\). The black curve is the universal shape \(\bar C(\lambda_{\rm RF})\), rescaled and tilted; it rises steeply at the red end because that edge approaches the quasar's own Lyα emission line.</li>
+  <li><b>δ is a signal plus a lot of noise.</b> After smoothing, the blue curve shows absorption features of order \(\pm1\) in \(\delta\), each tracing matter along this sightline. The gray points scatter around it far more than that, because each pixel is noisy (Fig 7).</li>
+</ul>
+
+<!-- ============ FIG 5 ============ -->
+<h2><span class="fignum">Fig 5</span>The global functions DESI fitted</h2>
+<figure>
+  <div class="img"><a href="figures/fig05_global_functions.png"><img src="figures/fig05_global_functions.png" alt="Four panels. Top left: the mean continuum shape versus rest-frame wavelength from 1040 to 1205 angstroms, falling from 1.6 to about 0.8 near 1150 and rising to 1.7 at the red end. Top right: the observed-frame stack, scattering around 1.00 by about two percent. Bottom left: sigma LSS rising from 0.24 to 0.57 across 3600 to 5772 angstroms, and eta staying near 1.0. Bottom right: the calibration correction, deviating by up to about five percent below 4000 angstroms and settling to 1.00 above."></a></div>
+  <figcaption>The functions read from DESI's <code>Log/delta_attributes.fits.gz</code> files, which my per-quasar code takes as input.</figcaption>
+</figure>
+<ul class="notice">
+  <li><b>(a)</b> The mean continuum shape \(\bar C(\lambda_{\rm RF})\) (arbitrary scale): 1.6 at 1040 Å, a minimum near 0.8 around 1150 Å, then a steep rise toward the Lyα emission line at 1215.67 Å.</li>
+  <li><b>(b)</b> After fitting, the stack of \(f/\bar F C_q\) in the observed frame is 1.00 to within about 3%. It is a small correction that forces the mean of \(\delta\) to zero at every wavelength.</li>
+  <li><b>(c)</b> The real fluctuation \(\sigma_{\rm LSS}\) grows from 0.24 at 3600 Å to 0.57 at 5772 Å, because the forest is more heavily absorbed at higher redshift. The noise rescaling \(\eta\) stays between 0.98 and 1.05, so the pipeline's error bars are about right.</li>
+  <li><b>(d)</b> The C III-region calibration factor deviates by up to about 5% at the blue end and settles to 1.00 above 4500 Å, matching the "peaking at 5% at 3650 Å" quoted in the paper.</li>
+</ul>
+
+<!-- ============ FIG 6 ============ -->
+<h2><span class="fignum">Fig 6</span>Does it reproduce DESI's δ?</h2>
+<p>DESI publishes the δ field for the sky region containing our healpix (<code>delta-772.fits.gz</code>, 353 forests). I compare my 82 forests to it pixel by pixel.</p>
+<figure>
+  <div class="img"><a href="figures/fig06_validation.png"><img src="figures/fig06_validation.png" alt="Left: a density plot of delta from this reimplementation against delta from the DESI public file, lying on the one-to-one line. Middle: a log-log histogram of the absolute per-pixel difference, with a large peak near 1e-8 and a second smaller bump between 1e-3 and 1e-1. Right: a stacked histogram over quasars of the maximum relative continuum difference, with 71 quasars near 1e-8, 5 between 1e-4 and 0.2 where the fit differs, and 6 near 0.2 where the DLA mask removes different pixels."></a></div>
+  <figcaption><b>(a)</b> δ per pixel, mine against DESI's. <b>(b)</b> The absolute difference per pixel. <b>(c)</b> For each quasar, the largest relative difference between my continuum and DESI's, colored by the kind of disagreement.</figcaption>
+</figure>
+<div class="stats">
+  <div class="stat"><b>82 / 82</b><span>same quasars accepted; the same 2 rejected</span></div>
+  <div class="stat"><b>71 / 82</b><span>quasars with a continuum identical to ~10<sup>-6</sup></span></div>
+  <div class="stat"><b>3×10<sup>-8</sup></b><span>median |Δδ| per pixel (45,189 pixels)</span></div>
+</div>
+<h3>What agrees, and what does not</h3>
+<ul class="notice">
+  <li><b>Same selection.</b> The set of forests is identical to DESI's, including which quasars are dropped (one short forest, one negative continuum).</li>
+  <li><b>71 forests match to float precision.</b> Their continua agree to about \(10^{-6}\) and the median per-pixel difference is \(3\times10^{-8}\).</li>
+  <li><b>6 forests differ in which pixels the DLA mask removes</b>, always by 1 to 17 pixels. Every disputed pixel has a DLA transmission within about 5% of the 0.8 cut (0.76–0.84), with the sign mixed (I mask some pixels DESI keeps, and the reverse). This looks like a slightly different DLA catalog: the DR1 configuration names a 2023 file that is not the public VAC I used. I could not test that, since the 2023 file is not public.</li>
+  <li><b>5 forests have identical pixels but a continuum fit that lands up to about 1σ away</b> along the degenerate direction in the \((a_q,b_q)\) plane (for the forests I examined the two parameters are correlated at \(-0.84\) to \(-0.97\)). I could not explain these. What I did establish: the flux and inverse variance DESI used are identical to mine (10<sup>-8</sup>, reconstructed from the public file); my solution is the true \(\chi^2\) minimum (an independent Nelder–Mead search finds the same point); and starting the minimizer at DESI's values moves it to mine. DESI's published continuum for the forests I checked is also not exactly \((a+bx)\bar C\) built from the saved mean continuum, and it deviates most at the blue end. The <code>ZERO_POINT</code> and <code>SLOPE</code> columns in DESI's metadata are further off still, so I validated against the δ files, not those.</li>
+  <li><b>Size of the effect.</b> Across all pixels, 6% differ by more than 0.01 in \(\delta\) and 1% by more than 0.04, against a median per-pixel noise of 0.64 (Fig 7). That is small per pixel but it is not zero.</li>
+</ul>
+<div class="callout">
+<p><b>The δ values are not blinded.</b> The δ files carry <code>BLINDING = desi_y1</code> and the field is called <code>DELTA_BLIND</code>, but in picca v9.0.0 that is only a label: the δ values are written unmodified, and the reimplementation above reproduces them to float precision. The blinding must therefore enter later, in the correlation stage. I have not yet found where.</p>
+</div>
+
+<!-- ============ FIG 7 ============ -->
+<h2><span class="fignum">Fig 7</span>Signal versus noise, measured</h2>
+<p>At the end of step 1 I wrote that the per-pixel noise is typically larger than the fluctuation we want to measure. With the variance functions in hand, that can be measured instead of assumed.</p>
+<figure>
+  <div class="img"><a href="figures/fig07_noise.png"><img src="figures/fig07_noise.png" alt="Left: a density plot of per-pixel pipeline noise in delta units against observed wavelength, spanning 0.05 to 30, mostly above an orange line showing sigma LSS rising from 0.24 to 0.57. Right: a log-scale histogram of delta clipped at plus and minus 4, with a Gaussian of sigma 0.81 matching the core and heavy tails beyond it."></a></div>
+  <figcaption><b>(a)</b> Each pixel's pipeline noise \(\sigma_{\rm pipe}\), in \(\delta\) units, against wavelength; the orange curve is the real fluctuation \(\sigma_{\rm LSS}\) at that wavelength. <b>(b)</b> The distribution of \(\delta\) over all 45,212 pixels, clipped at \(\pm4\), with a Gaussian whose width is the robust (MAD) scatter.</figcaption>
+</figure>
+<ul class="notice">
+  <li><b>Noise beats signal.</b> The median \(\sigma_{\rm pipe}\) is 0.64 against a median \(\sigma_{\rm LSS}\) of 0.30, a ratio of about 2, and \(\sigma_{\rm pipe}>\sigma_{\rm LSS}\) in 73% of pixels. So the earlier statement holds, now measured.</li>
+  <li><b>Heavy tails.</b> The core of \(\delta\) is close to Gaussian with a robust width of 0.81, but 14% of pixels are beyond \(|\delta|=2\) and 7% beyond 4. These are the noisiest pixels (\(\sigma_{\rm pipe}\) of 10 or more), which is why \(\delta\) comes with a weight and the weights, not the raw values, are what step 3 uses.</li>
+  <li><b>Unbiased by construction.</b> The weighted mean of \(\delta\) is \(-0.007\), close to zero as it should be.</li>
+</ul>
+
+<h2>What step 2 established</h2>
+<ul class="notice">
+  <li>The per-quasar part of the δ extraction can be reproduced from public spectra and catalogs: the same forests are selected, and 71 of 82 match DESI's continuum to float precision.</li>
+  <li>Where it differs, the cause is understood for the DLA-threshold cases (6 forests) and not understood for the remaining 5. Across all pixels the median difference from DESI is \(3\times10^{-8}\), but in the 11 affected forests individual pixels differ by up to 0.4 in \(\delta\).</li>
+  <li>The δ field is not altered by the DR1 blinding.</li>
+  <li>Per pixel the noise is about twice the signal, so step 3 must average products of \(\delta\) over a very large number of pairs.</li>
+</ul>
+
 <h2>What comes next</h2>
 <div class="scroll"><table>
 <thead><tr><th>Step</th><th>Goal</th><th>Check against</th></tr></thead>
 <tbody>
-<tr><td>2. Transmission field</td><td>Fit each quasar's continuum, mask DLAs, BALs and sky lines, compute \(\delta\)</td><td>Public <code>delta-772.fits.gz</code>, the δ file covering our example pixel (82 of its 84 quasars at z &gt; 2.1 are in it)</td></tr>
 <tr><td>3. Correlations</td><td>Compute \(\xi(r_\parallel,r_\perp)\) and wedges for the four correlations</td><td>Public <code>cf_*_exp.fits</code> files and covariance</td></tr>
 <tr><td>4. Fit</td><td>Fit \(\alpha_\parallel,\alpha_\perp\) with the Vega model</td><td>Paper values (modulo blinding)</td></tr>
 </tbody></table></div>
 
 <h2>Reproduce it</h2>
 <pre><code># data in lya_bao/data/ (git-ignored) or point LYA_BAO_DATA at it
-pip install numpy matplotlib fitsio healpy
+pip install numpy scipy matplotlib fitsio healpy iminuit
 cd lya_bao
-LYA_BAO_DATA=/path/to/data python 01_spectra.py</code></pre>
-<p class="small">Code: <code>desi_io.py</code> (readers and helpers) and <code>01_spectra.py</code> (these three figures). Full data list and notes: <a href="README.md">README</a>.</p>
+LYA_BAO_DATA=/path/to/data python 01_spectra.py   # Figs 1-3
+LYA_BAO_DATA=/path/to/data python 02_deltas.py    # Figs 4-7</code></pre>
+<p class="small">Code: <code>desi_io.py</code> (readers and helpers), <code>desi_delta.py</code> (the δ extraction), <code>01_spectra.py</code> and <code>02_deltas.py</code> (the figures). Step 2 needs four more public files (the δ attribute files, the DLA catalog and <code>delta-772.fits.gz</code>); the full data list and notes are in the <a href="README.md">README</a>.</p>
 </main>
 <script>
 function renderMath(){
