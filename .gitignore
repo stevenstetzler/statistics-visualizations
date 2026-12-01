@@ -147,3 +147,7 @@ vite.config.ts.timestamp-*
 
 # Turbo Repo
 .turbo
+
+# lya_bao: downloaded DESI data (large)
+lya_bao/data
+lya_bao/__pycache__/
