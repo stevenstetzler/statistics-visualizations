@@ -8,7 +8,7 @@ covariance and distortion matrices.  The fit itself is run with vega_dr1/make_co
  * Fig 13 : data vs best-fit model, as wedges, for the four correlations
  * Fig 14 : why the distortion matrix matters: the same fit with an identity matrix vs the real one
  * Fig 15 : the BAO parameters (alpha_par, alpha_perp): this fit, the published DR1 and DR2 results, eBOSS
- * Fig 16 : 1D profile likelihoods of alpha_par and alpha_perp (if the scans have been run)
+ * Fig 16 : 1D profile likelihoods of alpha_par and alpha_perp (UNTESTED: needs the slow scans in vega_dr1, which were not completed)
 
 Run:  LYA_BAO_DATA=/path/to/data python 04_fit.py
 """

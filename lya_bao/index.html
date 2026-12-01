@@ -496,7 +496,7 @@ $$D_H/r_d=8.53\pm0.17,\qquad D_M/r_d=39.70\pm0.90 .$$
 <ul class="notice">
   <li><b>Recompute more of the correlations.</b> Only Lyα×Lyα was recomputed (on a patch). The cross-correlations, the distortion matrices and the covariance are DESI's products; recomputing them on the full sample is a multi-hour to multi-day job on this machine.</li>
   <li><b>Repeat the paper's robustness tests</b> on DR1: alternative scale cuts, no metals, no HCD priors, additive broadband terms, and so on (the paper's Appendix B and Fig 11).</li>
-  <li><b>Use nested sampling</b> instead of the minimizer, as DESI does, to get posterior means and not best-fit values.</li>
+  <li><b>Use nested sampling</b> instead of the minimizer, as DESI does, to get posterior means and not best-fit values. I also started 1D profile-likelihood scans to check that the Gaussian (Hessian) errors are adequate, but stopped them: each grid point is a full re-fit (about 10 minutes), so a useful scan takes hours.</li>
   <li><b>DR2.</b> The paper's own result needs DR2 data that are not yet public. The pipeline here would apply to it unchanged, with the DR2 inputs and the paper's added theoretical systematic of 0.3% on each \(\alpha\).</li>
 </ul>
 

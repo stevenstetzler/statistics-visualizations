@@ -34,7 +34,7 @@ create `lya_bao/data/` (git-ignored).
 | 1. Sample, individual vs coadded spectra, forest regions | `01_spectra.py` | done | `figures/fig01..03`, page: `index.html` |
 | 2. Spectra → flux-transmission field δ (continuum, masks), checked against DESI's δ file | `02_deltas.py`, `desi_delta.py` | done | `figures/fig04..07`, `figures/step2_summary.json`, page: `index.html` |
 | 3. δ → correlation functions: estimator re-implemented and checked against picca; a 66-healpix patch checked against the release | `03_correlations.py`, `desi_corr.py`, `cache_patches.py`, `make_patches.py` | done | `figures/fig08..12`, `figures/step3_summary.json`, page: `index.html` |
-| 4. BAO fit with Vega (DR1 baseline model, public DR1 products) | `04_fit.py`, `vega_dr1/make_configs.py` | done | `figures/fig13..15` (+`fig16` profiles), `figures/step4_summary.json`, page: `index.html` |
+| 4. BAO fit with Vega (DR1 baseline model, public DR1 products) | `04_fit.py`, `vega_dr1/make_configs.py` | done | `figures/fig13..15`, `figures/step4_summary.json`, page: `index.html` |
 
 ## Notes from step 1
 
@@ -94,4 +94,7 @@ create `lya_bao/data/` (git-ignored).
   rp grid, so for the quasar cross-correlations the model entries matching the data start at index 1250.
 - The public DR1 data are not numerically blinded: the fit reproduces the published values, and both
   picca's export tool and Vega treat `desi_y1` files as unblinded.
+- Profile likelihoods: `make_configs.py` also writes `main_scan_ap.ini` / `main_scan_at.ini` (1D chi2 scans). I started
+  them but stopped them after ~30 min: each grid point is a full re-minimisation (~10 min with two running), so
+  13-16 points take hours. The Fig 16 code in `04_fit.py` is therefore untested.
 - Memory: a Vega run needs ~5 GB; two at once plus anything that loads the covariance exceeded 15 GB once.
