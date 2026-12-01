@@ -20,6 +20,8 @@ create `lya_bao/data/` (git-ignored).
 | `vac/attrs_lya.fits.gz`, `vac/attrs_ciii.fits.gz` | `vac/dr1/lya-deltas/v1.0/delta-{lya,ciii}-0-0/Log/delta_attributes.fits.gz` (global mean continuum, variance functions, calibration) | 13 + 34 MB |
 | `vac/dla_cnngp.fits` | `vac/dr1/dla-cnn-gp/v1.0/dla_catalog_cnngp_combine_dr1.fits` | 93 MB |
 | `vac/continuum_fitting_mask.txt`, `vac/picca_delta.ini` | `vac/dr1/lya-deltas/v1.0/delta-lya-0-0/` (sky-line mask and the DR1 baseline settings) | small |
+| `vac/cf_{lya_x_lya,lya_x_lyb,qso_x_lya,qso_x_lyb}_exp.fits` | `vac/dr1/lya-correlations/v1.0/` (the four released correlations with covariance and distortion matrix) | 100 + 100 + 400 + 400 MB |
+| `deltas_all/`, `patch_r{6,12,20}/` | 66 delta files within 20 deg of healpix pixel 772, and nested symlink patches; build with `make_patches.py` | 357 MB |
 | `vac/delta-772.fits.gz` | `vac/dr1/lya-deltas/v1.0/delta-lya-0-0/Delta/`. The δ files are numbered in **RING** nside-16 pixels; healpix 10351 (nside 64, NESTED) lies in RING pixel 772 | 5 MB |
 
 ## Steps
@@ -28,7 +30,7 @@ create `lya_bao/data/` (git-ignored).
 |---|---|---|---|
 | 1. Sample, individual vs coadded spectra, forest regions | `01_spectra.py` | done | `figures/fig01..03`, page: `index.html` |
 | 2. Spectra → flux-transmission field δ (continuum, masks), checked against DESI's δ file | `02_deltas.py`, `desi_delta.py` | done | `figures/fig04..07`, `figures/step2_summary.json`, page: `index.html` |
-| 3. δ → correlation functions, wedges | | planned | |
+| 3. δ → correlation functions: estimator re-implemented and checked against picca; a 66-healpix patch checked against the release | `03_correlations.py`, `desi_corr.py`, `cache_patches.py`, `make_patches.py` | done | `figures/fig08..12`, `figures/step3_summary.json`, page: `index.html` |
 | 4. Fit α∥, α⊥ | | planned | |
 
 ## Notes from step 1
@@ -52,7 +54,24 @@ create `lya_bao/data/` (git-ignored).
   removes (all within ~5% of the 0.8 transmission cut, probably a different DLA catalog version); 5
   forests have identical pixels and inputs but a fit up to ~1 sigma away along the a_q-b_q degeneracy
   (unexplained).
-- picca v9.0.0 writes delta values unmodified: `DELTA_BLIND` is only a column name. Where the DR1
-  blinding enters the correlations is not yet determined.
+- picca v9.0.0 writes delta values unmodified: `DELTA_BLIND` is only a column name.
 - Per pixel the pipeline noise (median 0.64 in delta units) is about twice the real fluctuation
   (median 0.30), so step 3 must average over very many pixel pairs.
+
+## Notes from step 3
+
+- `desi_corr.py` re-implements `picca_cf.py` for Lya x Lya (rebin by 3, pixel redshifts and distances in
+  the fiducial cosmology, redshift-evolution weight, projection, pair loop, per-healpix sums, subsampling
+  covariance). On the 7-pixel patch it matches picca v9.0.0 bin by bin: weights to 3e-13, xi per
+  healpix to 3e-16, identical pair counts.
+- The 66-pixel patch (picca, 15.6 min on 4 cores) reproduces the released Lya x Lya correlation within
+  its own errors: z-scores over 2,500 bins have mean -0.02 and std 0.99; chi2 per point 0.84 over 140
+  wedge points. The error scales roughly as N^-1/2 with the number of healpix pixels (7.7, 4.9, 3.6
+  times the full-release error for 7, 23, 66 pixels; N^-1/2 would give 12, 6.7, 3.9).
+- Only Lya x Lya was recomputed. The other three correlations, the distortion matrices and the covariance
+  are used as released. A full recomputation would take about 4 hours per correlation on 4 cores.
+- Blinding: the current picca export tool lists `desi_y1` among its "not blinded" strategies (it renames
+  `DA_BLIND` to `DA`, no template), and the released files carry the exported name `DA`. With the
+  agreement above (which cannot exclude a few-percent shift) this suggests the public DR1 correlations
+  are unblinded. Step 4 should confirm this by reproducing the published DR1 alphas
+  (0.988 +/- 0.020, 1.013 +/- 0.023).

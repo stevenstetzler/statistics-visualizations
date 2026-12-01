@@ -105,14 +105,14 @@ $$\alpha_\parallel=\frac{D_H(z_{\rm eff})/r_d}{\left[D_H(z_{\rm eff})/r_d\right]
 <ol class="pipe">
   <li class="here"><b>Spectra</b>Pick the quasars, coadd their exposures, locate the forest in each spectrum.</li>
   <li class="here"><b>Transmission field δ</b>Estimate each quasar's unabsorbed continuum, then measure the fluctuation \(\delta=f/(\bar F C)-1\).</li>
-  <li><b>Correlations</b>Average products \(\delta_i\delta_j\) of pixel pairs into \(\xi(r_\parallel,r_\perp)\), plus the covariance.</li>
+  <li class="here"><b>Correlations</b>Average products \(\delta_i\delta_j\) of pixel pairs into \(\xi(r_\parallel,r_\perp)\), plus the covariance.</li>
   <li><b>Fit</b>Fit a BAO model to \(\xi\) to get \(\alpha_\parallel\) and \(\alpha_\perp\).</li>
 </ol>
-<p>This page covers <b>steps 1 and 2</b>. Step 1 builds intuition for the raw material: how many quasars there are, what a single spectrum contains, and how noisy the forest is. Step 2 turns the spectra into the transmission field \(\delta\) and checks the result against DESI's own published file. That noisiness is the reason the rest of the pipeline is statistical.</p>
+<p>This page covers <b>steps 1 to 3</b>. Step 1 builds intuition for the raw material: how many quasars there are, what a single spectrum contains, and how noisy the forest is. Step 2 turns the spectra into the transmission field \(\delta\) and checks the result against DESI's own published file. Step 3 turns \(\delta\) into the correlation functions the BAO fit uses and checks a recomputed piece against DESI's release. The noisiness found in step 1 is the reason the rest of the pipeline is statistical.</p>
 
 <div class="callout warn">
 <p><b>Why DR1 and not DR2?</b> The paper analyzes DESI DR2, whose spectra and catalogs are not public yet; the DESI release page lists only the Early Data Release and DR1, and the paper's Zenodo record contains only figure-level data. DR1 is public and was analyzed with the same method (DESI2024-IV), so it lets us walk the whole pipeline.</p>
-<p><b>Blinding.</b> The public DR1 δ and correlation files are labelled <code>BLINDING = desi_y1</code>. For δ this turned out to be only a label (see Fig 6), but a fit to the correlation files in step 4 will likely return blinded values, not the published DR1 numbers in the table above.</p>
+<p><b>Blinding.</b> The public DR1 δ and correlation files are labelled <code>BLINDING = desi_y1</code>. For δ this turned out to be only a label (Fig 6), and the evidence in step 3 suggests the same for the correlations, so a fit in step 4 should reproduce the published DR1 numbers in the table above. That is still to be confirmed by the fit.</p>
 </div>
 
 <h2>Step 1: the data</h2>
@@ -268,7 +268,7 @@ $$\bar F C_q(\lambda)=\bar C(\lambda_{\rm RF})\,\bigl(a_q+b_q\,x\bigr),\qquad x\
   <li><b>Size of the effect.</b> Across all pixels, 6% differ by more than 0.01 in \(\delta\) and 1% by more than 0.04, against a median per-pixel noise of 0.64 (Fig 7). That is small per pixel but it is not zero.</li>
 </ul>
 <div class="callout">
-<p><b>The δ values are not blinded.</b> The δ files carry <code>BLINDING = desi_y1</code> and the field is called <code>DELTA_BLIND</code>, but in picca v9.0.0 that is only a label: the δ values are written unmodified, and the reimplementation above reproduces them to float precision. The blinding must therefore enter later, in the correlation stage. I have not yet found where.</p>
+<p><b>The δ values are not blinded.</b> The δ files carry <code>BLINDING = desi_y1</code> and the field is called <code>DELTA_BLIND</code>, but in picca v9.0.0 that is only a label: the δ values are written unmodified, and the reimplementation above reproduces them to float precision. Step 3 looks at whether it enters later, in the correlation stage.</p>
 </div>
 
 <!-- ============ FIG 7 ============ -->
@@ -292,12 +292,113 @@ $$\bar F C_q(\lambda)=\bar C(\lambda_{\rm RF})\,\bigl(a_q+b_q\,x\bigr),\qquad x\
   <li>Per pixel the noise is about twice the signal, so step 3 must average products of \(\delta\) over a very large number of pairs.</li>
 </ul>
 
+<!-- ================= STEP 3 ================= -->
+<h2>Step 3: from δ to correlation functions</h2>
+<p>The BAO signal lives in how δ at one place is correlated with δ at another. For a separation with components \(r_\parallel\) along the line of sight and \(r_\perp\) across it, the estimator in each bin \(M\) of separations is a weighted average over all pairs of pixels falling in that bin,</p>
+$$\xi_M=\frac{\sum_{(i,j)\in M} w_i\,w_j\,\delta_i\,\delta_j}{\sum_{(i,j)\in M} w_i\,w_j},$$
+<p>where \(i\) and \(j\) are pixels of <em>different</em> forests (pairs inside a single forest are not used). Four correlations enter the paper's fit: the forest with itself, Lyα(A)×Lyα(A); region A with region B, Lyα(A)×Lyα(B); and each region with the quasar positions, Lyα(A)×QSO and Lyα(B)×QSO. The two forest–forest correlations use 50×50 bins of 4 \(h^{-1}\) Mpc up to 200 (2,500 bins each). The two quasar cross-correlations also allow negative \(r_\parallel\), which says whether the quasar is in front of or behind the pixel, so they have 5,000 bins each. Together that is the <b>15,000-element data vector</b> of the paper.</p>
+
+<h3>The recipe (picca's, which I re-implemented)</h3>
+<ol class="notice">
+  <li><b>Rebin</b> each forest's δ by a factor of 3 into 2.4 Å pixels, weighting by \(w\) (the DR1 baseline).</li>
+  <li><b>Distances.</b> A pixel at wavelength \(\lambda\) has redshift \(z=\lambda/1215.67-1\) and a comoving distance in the fiducial Planck 2018 cosmology (\(\Omega_m=0.315\), \(\Omega_r=7.963\times10^{-5}\), flat).</li>
+  <li><b>Redshift-evolution weight.</b> Multiply \(w\) by \(\bigl[(1+z)/(1+2.25)\bigr]^{1.9}\), which accounts for the clustering of the forest growing with redshift (du Mas des Bourboux et al. 2020, eq. 7).</li>
+  <li><b>Project</b> out each forest's weighted mean and its weighted linear-in-\(\log\lambda\) mode, the two things the continuum fit (\(a_q,b_q\)) can absorb (du Mas des Bourboux et al. 2020, eqs. 5 and 6). The model in step 4 then has to be projected the same way.</li>
+  <li><b>Find pairs</b> of forests whose angular separation is small enough for \(r_\perp<200\,h^{-1}\)Mpc (3.24° at the lowest redshift here).</li>
+  <li><b>Bin every pixel pair</b> using the geometry of Fig 8, and add \(w_iw_j\delta_i\delta_j\) and \(w_iw_j\) to that bin.</li>
+  <li><b>Errors by subsampling.</b> Each pair is credited to the healpix pixel (nside 16) of one of its forests, so the sums exist separately for each pixel \(k\), and the covariance is estimated from how \(\xi\) scatters between pixels:
+    $$C_{ij}=\frac{\sum_k W_{ki}W_{kj}\,(\xi_{ki}-\xi_i)(\xi_{kj}-\xi_j)}{W_iW_j}.$$</li>
+</ol>
+
+<!-- ============ FIG 8 ============ -->
+<h2><span class="fignum">Fig 8</span>From a pair of pixels to a separation</h2>
+<figure>
+  <div class="img"><a href="figures/fig08_geometry.png"><img src="figures/fig08_geometry.png" alt="Left: a diagram of an observer at the origin with two sightlines at an exaggerated angle theta, pixel 1 on the upper sightline and pixel 2 closer on the lower one, a dashed mean line of sight, and dimension lines showing r parallel below and r perpendicular to the right, with their formulas. Right: a worked example with redshifts 2.38 and 2.30, comoving distances 3925 and 3857, angle 0.9 degrees, giving r parallel 68.0, r perpendicular 61.1, bin 17 by 15."></a></div>
+  <figcaption>The geometry behind the pair loop. The real angle is much smaller than drawn: two sightlines 0.9° apart are about 60 \(h^{-1}\) Mpc apart at \(z\approx2.3\).</figcaption>
+</figure>
+<ul class="notice">
+  <li><b>\(r_\parallel\)</b> is the separation along the mean line of sight, \(|r_1-r_2|\cos(\theta/2)\); <b>\(r_\perp\)</b> is the separation across it, \((r_1+r_2)\sin(\theta/2)\).</li>
+  <li>Two pixels at \(z=2.38\) and \(2.30\) on sightlines 0.9° apart are separated by \(r_\parallel=68.0\) and \(r_\perp=61.1\,h^{-1}\)Mpc, so they land in bin (17, 15) of the 50×50 grid.</li>
+  <li>Because redshift is converted to distance with a <em>fiducial</em> cosmology, a wrong guess shifts the whole pattern, and that shift is what \(\alpha_\parallel\) and \(\alpha_\perp\) measure in step 4.</li>
+</ul>
+
+<h3>Checking my implementation against picca</h3>
+<p>I wrote this estimator myself (<code>desi_corr.py</code>, about 150 lines of numpy and numba) and compared it with picca v9.0.0 on the 7 healpix pixels within 6° of our example. The results are bin-by-bin identical to numerical precision:</p>
+<div class="stats">
+  <div class="stat"><b>3×10<sup>-13</sup></b><span>largest relative difference in the weights (17,500 healpix-bin entries)</span></div>
+  <div class="stat"><b>3×10<sup>-16</sup></b><span>largest absolute difference in ξ per healpix (typical |ξ| is 2.5×10<sup>-4</sup>)</span></div>
+  <div class="stat"><b>identical</b><span>pair counts in every bin; bin positions agree to 3×10<sup>-10</sup></span></div>
+</div>
+
+<!-- ============ FIG 9 ============ -->
+<h2><span class="fignum">Fig 9</span>The released DR1 data vector</h2>
+<figure>
+  <div class="img"><a href="figures/fig09_released_wedges.png"><img src="figures/fig09_released_wedges.png" alt="Four panels of correlation wedges r squared times xi versus r from 10 to 185, for Lya A times Lya A, Lya A times Lya B, Lya A times QSO and Lya B times QSO, each with four colored wedges in absolute mu. The Lya auto-correlations are positive for the lowest-mu wedge and strongly negative, down to about minus 1.1, for the highest-mu wedge, which shows a step near 100. The QSO cross-correlations are negative for the lowest-mu wedge and positive, up to about 15 to 18, for the highest-mu wedge. A dashed line marks the fiducial sound horizon of 99.08."></a></div>
+  <figcaption>All four DR1 correlations, from DESI's released files, shown as wedges: the correlation averaged in four ranges of \(|\mu|=|r_\parallel|/r\) and in bins of \(r=\sqrt{r_\parallel^2+r_\perp^2}\). Error bars come from the released covariance. The dashed line marks the fiducial sound horizon \(r_d=99.08\,h^{-1}\)Mpc.</figcaption>
+</figure>
+<ul class="notice">
+  <li>This is the DR1 counterpart of the paper's Figs 3 and 4. The fit in step 4 uses the 2D data, not these wedges, which are for display.</li>
+  <li><b>The sign depends on direction.</b> Lyα×Lyα is positive close to the transverse direction (low \(|\mu|\)) and strongly negative along the line of sight (high \(|\mu|\)), reaching \(r^2\xi\approx-1.1\); Lyα×QSO is the mirror image, positive along the line of sight. This anisotropy is the redshift-space distortions plus the continuum-fitting distortion that the step-4 model has to reproduce.</li>
+  <li><b>The BAO feature</b> is a small localized bump or step near \(r_d\), clearest in the highest-\(|\mu|\) wedge of Lyα×Lyα (a jump at about 100 \(h^{-1}\)Mpc). Everything else is smooth broadband shape, which is why the fit needs a model of both.</li>
+  <li><b>Lyβ and region B are noisier</b> (larger error bars on the right-hand column and the lower right), as step 1 anticipated.</li>
+  <li>The released files do not include the pair weights, so I average bins in each wedge with weights \(1/\sigma^2\). That is a display choice and does not affect the fit.</li>
+</ul>
+
+<h2>Recomputing a piece of it</h2>
+<p>A full recomputation of even one correlation is out of reach on this machine: the 66-pixel patch below took 15.6 minutes of picca on 4 cores, and the full DR1 footprint has 1,028 pixels, so about 4 hours for Lyα×Lyα alone, and more for the cross-correlations. Instead I recomputed the Lyα×Lyα correlation on a <b>patch of sky</b>: the 66 healpix pixels within 20° of our example, about 6% of the footprint. Because the patch is a random-looking piece of the same survey, it should reproduce the full-sample ξ within the patch's own errors. That is a real test: the whole pipeline of steps 1–3 sits between the spectra and the released file.</p>
+
+<!-- ============ FIG 10 ============ -->
+<h2><span class="fignum">Fig 10</span>The correlation in 2D</h2>
+<figure>
+  <div class="img"><a href="figures/fig10_maps.png"><img src="figures/fig10_maps.png" alt="Three maps in r perpendicular on the horizontal axis and r parallel on the vertical axis, both from 0 to 200. Left: the released DR1 Lya auto-correlation r squared xi, smooth and strongly anisotropic, red along the bottom and deep blue at small r perpendicular, noisier at large separations. Middle: the same recomputed from 66 healpix, showing the same pattern but much noisier. Right: the z-score of the difference, a featureless speckle with no structure."></a></div>
+  <figcaption><b>(a)</b> \(r^2\xi\) of Lyα×Lyα from all 1,028 pixels (released). <b>(b)</b> The same recomputed on 66 pixels. <b>(c)</b> The difference between (b) and (a) in units of the patch's own error.</figcaption>
+</figure>
+<ul class="notice">
+  <li>Panel (b) shows the same large-scale pattern as (a) but with visibly more noise, as expected from 6% of the data.</li>
+  <li><b>Panel (c) has no structure.</b> Over all 2,500 bins, the z-score has mean \(-0.02\) and standard deviation \(0.99\), and only 0.2% of bins lie beyond \(3\sigma\) (a Gaussian gives 0.27%).</li>
+</ul>
+
+<!-- ============ FIG 11 ============ -->
+<h2><span class="fignum">Fig 11</span>The same comparison as wedges</h2>
+<figure>
+  <div class="img"><a href="figures/fig11_wedges_patch.png"><img src="figures/fig11_wedges_patch.png" alt="Four panels of Lya times Lya wedges for the four mu ranges. In each, a gray band with a black line shows the released DR1 result and colored points with error bars show the recomputed 66-healpix result, scattering around the released curve within their larger error bars."></a></div>
+  <figcaption>Lyα×Lyα wedges, one panel per \(|\mu|\) range. Gray band: the released correlation (\(\pm1\sigma\) from its covariance). Colored points: recomputed on 66 healpix with errors from subsampling. Both use the same wedge-averaging weights.</figcaption>
+</figure>
+<ul class="notice">
+  <li>The recomputed points follow the released curve within their error bars in every wedge. Over the 140 wedge points between 20 and 160 \(h^{-1}\)Mpc the mean \(\chi^2\) per point is 0.84.</li>
+  <li>The patch does not resolve the BAO feature: its error bars at \(r\approx100\,h^{-1}\)Mpc are as large as the bump itself or larger.</li>
+</ul>
+
+<!-- ============ FIG 12 ============ -->
+<h2><span class="fignum">Fig 12</span>Noise falls with area, and the test in one number</h2>
+<figure>
+  <div class="img"><a href="figures/fig12_scaling_consistency.png"><img src="figures/fig12_scaling_consistency.png" alt="Left: log-log plot of the median per-bin error against the number of healpix pixels, with blue points for the 7, 23 and 66 pixel patches falling with area and an orange square for the full release much lower, near a dashed one over square root of N line. Right: a histogram of the 2500 z-scores of patch minus released closely following a unit Gaussian with mean minus 0.02 and standard deviation 0.99."></a></div>
+  <figcaption><b>(a)</b> Median per-bin error \(\sigma_\xi\) for \(20<r<80\,h^{-1}\)Mpc against the number of healpix pixels, for three recomputed patches and the full release. <b>(b)</b> The 2,500 z-scores of the 66-pixel patch against the release, with a unit Gaussian.</figcaption>
+</figure>
+<ul class="notice">
+  <li><b>(a)</b> The error is 7.7, 4.9 and 3.6 times the full release's for patches of 7, 23 and 66 pixels. A pure \(N^{-1/2}\) scaling in pixel count would give 12, 6.7 and 3.9, so the trend is the right shape but shallower for the smallest patches. I did not test why (the number of pixels is only a proxy for the number of pairs, and errors estimated from few subsamples are themselves uncertain).</li>
+  <li><b>(b)</b> The z-scores are consistent with a unit Gaussian (mean \(-0.02\), standard deviation \(0.99\)), which tests the values and the errors together.</li>
+</ul>
+
+<div class="callout warn">
+<p><b>What this does and does not show.</b> The recomputation shows that my estimator equals picca's exactly, and that the 66-pixel patch is statistically consistent with DESI's release. It does <em>not</em> recompute the full sample, the Lyα×Lyβ or quasar cross-correlations, the distortion matrices or the covariance; for those I use the released files in step 4. And a patch this size is insensitive to a small BAO shift of a few percent, so this is a check of the correlation function, not of the final measurement.</p>
+</div>
+<div class="callout">
+<p><b>Blinding, revisited.</b> picca's correlation code, run with the plain fiducial cosmology, produced results that agree with the release within the patch's errors (Fig 10c, Fig 12b). That rules out a large hidden shift but not one of a few percent. The current picca export tool also lists the <code>desi_y1</code> tag among the strategies it treats as "not blinded": for those it renames <code>DA_BLIND</code> to <code>DA</code> and applies no template, and the released files carry the exported name <code>DA</code>. Together this suggests that the public DR1 correlations are the unblinded ones, and that my earlier warning about step 4 was too cautious. Only the fit can confirm it, by reproducing the published DR1 values.</p>
+</div>
+
+<h2>What step 3 established</h2>
+<ul class="notice">
+  <li>The correlation estimator is understood and reproduced: my implementation matches picca bin by bin to numerical precision.</li>
+  <li>Starting from the public δ files, a 66-pixel patch reproduces DESI's released Lyα×Lyα correlation within its own errors (z-scores with mean \(-0.02\) and standard deviation \(0.99\)).</li>
+  <li>The full 15,000-element DR1 data vector, with its covariance and distortion matrices, is available in the release, so step 4 can use it directly.</li>
+</ul>
+
 <h2>What comes next</h2>
 <div class="scroll"><table>
 <thead><tr><th>Step</th><th>Goal</th><th>Check against</th></tr></thead>
 <tbody>
-<tr><td>3. Correlations</td><td>Compute \(\xi(r_\parallel,r_\perp)\) and wedges for the four correlations</td><td>Public <code>cf_*_exp.fits</code> files and covariance</td></tr>
-<tr><td>4. Fit</td><td>Fit \(\alpha_\parallel,\alpha_\perp\) with the Vega model</td><td>Paper values (modulo blinding)</td></tr>
+<tr><td>4. Fit</td><td>Fit \(\alpha_\parallel,\alpha_\perp\) with the Vega model</td><td>The published DR1 values (\(\alpha_\parallel=0.988\pm0.020\), \(\alpha_\perp=1.013\pm0.023\)); the DR2 paper's values for reference</td></tr>
 </tbody></table></div>
 
 <h2>Reproduce it</h2>
@@ -305,8 +406,14 @@ $$\bar F C_q(\lambda)=\bar C(\lambda_{\rm RF})\,\bigl(a_q+b_q\,x\bigr),\qquad x\
 pip install numpy scipy matplotlib fitsio healpy iminuit
 cd lya_bao
 LYA_BAO_DATA=/path/to/data python 01_spectra.py   # Figs 1-3
-LYA_BAO_DATA=/path/to/data python 02_deltas.py    # Figs 4-7</code></pre>
-<p class="small">Code: <code>desi_io.py</code> (readers and helpers), <code>desi_delta.py</code> (the δ extraction), <code>01_spectra.py</code> and <code>02_deltas.py</code> (the figures). Step 2 needs four more public files (the δ attribute files, the DLA catalog and <code>delta-772.fits.gz</code>); the full data list and notes are in the <a href="README.md">README</a>.</p>
+LYA_BAO_DATA=/path/to/data python 02_deltas.py    # Figs 4-7
+LYA_BAO_DATA=/path/to/data python 03_correlations.py   # Figs 8-12 (needs the cached patches, below)
+
+# the 66-healpix patch, with picca itself (15.6 min on 4 cores):
+pip install --no-deps picca==9.0.0 numba h5py
+picca_cf.py --in-dir data/patch_r20 --out data/cf_out/cf_r20.fits --rebin-factor 3 \
+            --fid-Om 0.315 --fid-Or 7.963e-05 --nside 16 --nproc 4</code></pre>
+<p class="small">Code: <code>desi_io.py</code> (readers and helpers), <code>desi_delta.py</code> (the δ extraction), <code>desi_corr.py</code> (the correlation estimator), <code>cache_patches.py</code>, and <code>01_spectra.py</code>, <code>02_deltas.py</code>, <code>03_correlations.py</code> (the figures). Steps 2 and 3 need more public files (the δ attribute files, the DLA catalog, 66 δ files within 20° of our healpix, and the four released <code>cf_*_exp.fits</code> correlation files); the full data list and notes are in the <a href="README.md">README</a>.</p>
 </main>
 <script>
 function renderMath(){
