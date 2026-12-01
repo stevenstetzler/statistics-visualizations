@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lyα Forest BAO Walkthrough</title>
+<link rel="stylesheet" href="../dof/vendor/katex/katex.min.css">
+<script defer src="../dof/vendor/katex/katex.min.js"></script>
+<script defer src="../dof/vendor/katex/auto-render.min.js"></script>
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --ink:#1c2230; --muted:#5b6475; --line:#dde1e8;
+  --link:#1971c2; --blue:#257de0; --orange:#f47230; --accent:#7048e8;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#12151b; --panel:#1a1f28; --ink:#e7eaf0; --muted:#98a2b3; --line:#2b3240;
+    --link:#4dabf7; --blue:#338ced; --orange:#e76624; --accent:#a58bff;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.disclaimer{padding:8px 16px;font-size:13px;line-height:1.4;color:var(--muted);text-align:center;
+  background:color-mix(in srgb,var(--accent) 8%,var(--panel));border-bottom:1px solid var(--line)}
+main{max-width:900px;margin:0 auto;padding:24px 16px 90px}
+a{color:var(--link)}
+nav.top{text-align:center;font-size:13px;color:var(--muted)}
+h1{text-align:center;font-size:32px;line-height:1.2;margin:8px 0 12px;letter-spacing:-.02em}
+h2{font-size:23px;margin:52px 0 8px;letter-spacing:-.01em}
+h3{font-size:17px;margin:26px 0 4px}
+p,li{max-width:72ch}
+.lead{font-size:17.5px;color:var(--muted);text-align:center;margin:0 auto 8px}
+.small{color:var(--muted);font-size:13.5px}
+code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:color-mix(in srgb,var(--muted) 12%,transparent);padding:1px 5px;border-radius:4px}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow-x:auto;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+pre code{background:none;padding:0}
+.katex{font-size:1.06em;position:relative}  /* keeps KaTeX's hidden MathML copy from widening the page */
+.katex-display{margin:.8em 0;overflow-x:auto;overflow-y:hidden;max-width:72ch;position:relative}
+
+.callout{border-left:3px solid var(--accent);background:var(--panel);padding:4px 16px;border-radius:0 8px 8px 0;max-width:72ch;margin:16px 0}
+.callout.warn{border-left-color:var(--orange)}
+.callout p{margin:8px 0}
+
+/* pipeline */
+ol.pipe{list-style:none;margin:20px 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;counter-reset:s}
+ol.pipe li{counter-increment:s;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.4;max-width:none;position:relative}
+ol.pipe li::before{content:"Step " counter(s);display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:2px}
+ol.pipe li b{display:block;font-size:14.5px;margin-bottom:3px}
+ol.pipe li.here{border-color:var(--blue);box-shadow:0 0 0 2px color-mix(in srgb,var(--blue) 25%,transparent)}
+ol.pipe li.here::after{content:"this page";position:absolute;top:8px;right:10px;font-size:11px;font-weight:600;color:var(--blue)}
+@media (max-width:760px){ol.pipe{grid-template-columns:1fr 1fr}}
+@media (max-width:460px){ol.pipe{grid-template-columns:1fr}}
+
+/* tables */
+table{border-collapse:collapse;width:100%;font-size:14px;margin:12px 0;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+th,td{padding:7px 11px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th.nocase{text-transform:none}
+th{font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.scroll{overflow-x:auto}
+
+/* figures */
+figure{margin:18px 0 6px;padding:0}
+figure .img{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px}
+figure img{display:block;width:100%;height:auto}
+figcaption{font-size:13.5px;color:var(--muted);margin-top:8px;max-width:78ch}
+.fignum{display:inline-block;background:var(--blue);color:#fff;border-radius:6px;padding:0 8px;font-size:13px;font-weight:700;margin-right:6px}
+ul.notice{padding-left:20px;margin:8px 0}
+ul.notice li{margin:5px 0}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media (max-width:760px){.cols{grid-template-columns:1fr}}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.stat b{display:block;font-size:24px;letter-spacing:-.01em}
+.stat span{color:var(--muted);font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:16px 0}
+</style>
+</head>
+<body>
+<aside class="disclaimer" role="note">These are experimental learning materials generated with Claude code or another AI model. They are what I tried to get AI to teach me about, using a visualization to prove a point.</aside>
+<main>
+<nav class="top"><a href="../index.html">← Statistics visualizations</a></nav>
+<h1>Measuring the Cosmic Ruler with the Lyα Forest</h1>
+<p class="lead">A walkthrough of the DESI Lyman-α BAO analysis, starting from raw quasar spectra, using the public DR1 data.</p>
+
+<h2>What we are trying to accomplish</h2>
+<p>Sound waves that rippled through the early universe left a preferred length, the <b>baryon acoustic oscillation (BAO) scale</b>, imprinted in how matter is clustered. Its physical size, the sound horizon \(r_d \approx 147\) Mpc, is known from the cosmic microwave background. Measuring how large it <em>appears</em> on the sky, and along our line of sight, gives distances: a standard ruler.</p>
+<p>At redshifts \(z>2\) the best way to map matter is not galaxies but the <b>Lyα forest</b>. Light from a distant quasar passes through intergalactic hydrogen, and each cloud absorbs at the Lyα wavelength redshifted to where it sits. The result is a forest of absorption lines whose depth traces the matter density along that sightline. Correlating the absorption in one sightline with other sightlines (and with the quasars themselves) reveals the BAO ring.</p>
+<p>The result of the analysis is two numbers, the <b>BAO dilation parameters</b>, which compare the measured ruler to the one expected in a fiducial Planck 2018 ΛCDM cosmology:</p>
+$$\alpha_\parallel=\frac{D_H(z_{\rm eff})/r_d}{\left[D_H(z_{\rm eff})/r_d\right]_{\rm fid}},\qquad
+\alpha_\perp=\frac{D_M(z_{\rm eff})/r_d}{\left[D_M(z_{\rm eff})/r_d\right]_{\rm fid}},$$
+<p>where \(D_H=c/H(z)\) is the Hubble distance (the ruler along the line of sight), \(D_M\) is the transverse comoving distance, and \(z_{\rm eff}=2.33\). A value of 1 means the data agree with the fiducial cosmology.</p>
+
+<div class="scroll"><table>
+<thead><tr><th>Measurement</th><th class="num nocase">α<sub>∥</sub></th><th class="num nocase">α<sub>⊥</sub></th><th>Note</th></tr></thead>
+<tbody>
+<tr><td>DESI DR2 (the paper)</td><td class="num">1.002 ± 0.011</td><td class="num">0.995 ± 0.013</td><td>1.1% and 1.3% precision; gives \(D_H/r_d = 8.632\pm0.098\pm0.026\) and \(D_M/r_d = 38.99\pm0.52\pm0.12\)</td></tr>
+<tr><td>DESI DR1</td><td class="num">0.988 ± 0.020</td><td class="num">1.013 ± 0.023</td><td>about half the precision; from the paper's figure data</td></tr>
+<tr><td>Fiducial cosmology</td><td class="num">1</td><td class="num">1</td><td>\(D_H/r_d = 8.6172\), \(D_M/r_d = 39.1879\) at \(z=2.33\)</td></tr>
+</tbody></table></div>
+<p class="small">Source: Karim et al., <em>DESI DR2 results I: BAO from the Lyman-α forest</em>, Phys. Rev. D 112, 083514 (2025), Table I and Table II, and the paper's Zenodo figure data.</p>
+
+<h2>The pipeline, and where this page sits</h2>
+<ol class="pipe">
+  <li class="here"><b>Spectra</b>Pick the quasars, coadd their exposures, locate the forest in each spectrum.</li>
+  <li><b>Transmission field δ</b>Estimate each quasar's unabsorbed continuum, then measure the fluctuation \(\delta=f/(\bar F C)-1\).</li>
+  <li><b>Correlations</b>Average products \(\delta_i\delta_j\) of pixel pairs into \(\xi(r_\parallel,r_\perp)\), plus the covariance.</li>
+  <li><b>Fit</b>Fit a BAO model to \(\xi\) to get \(\alpha_\parallel\) and \(\alpha_\perp\).</li>
+</ol>
+<p>This page covers <b>step 1</b>. Its job is to build intuition for what the raw material looks like: how many quasars there are, what a single spectrum contains, and how noisy the forest is. That noisiness is the reason the rest of the pipeline is statistical.</p>
+
+<div class="callout warn">
+<p><b>Why DR1 and not DR2?</b> The paper analyzes DESI DR2, whose spectra and catalogs are not public yet; the DESI release page lists only the Early Data Release and DR1, and the paper's Zenodo record contains only figure-level data. DR1 is public and was analyzed with the same method (DESI2024-IV), so it lets us walk the whole pipeline.</p>
+<p><b>Blinding.</b> The public DR1 δ and correlation files are labelled <code>BLINDING = desi_y1</code>. A fit to them in step 4 will likely return blinded values, not the published DR1 numbers in the table above. That does not affect the steps shown here.</p>
+</div>
+
+<h2>Step 1: the data</h2>
+<p>Everything below is one worked example, a single HEALPix pixel (number 10351), plus the full DR1 quasar catalog for context. Files come from <code>data.desi.lbl.gov/public/dr1/</code>.</p>
+<div class="scroll"><table>
+<thead><tr><th>File</th><th>What it is</th><th class="num">Size</th></tr></thead>
+<tbody>
+<tr><td><code>zlya_qso_cat.fits</code></td><td>DR1 quasar catalog with redshifts tuned for the Lyα analysis (<code>vac/dr1/zlya</code>)</td><td class="num">281 MB</td></tr>
+<tr><td><code>coadd-main-dark-10351.fits</code></td><td>Coadded spectra (all exposures of a target combined), 1,783 targets, three cameras</td><td class="num">796 MB</td></tr>
+<tr><td><code>spectra-main-dark-10351.fits</code></td><td>The same targets, one row per individual exposure (2,027 rows)</td><td class="num">737 MB (gz)</td></tr>
+</tbody></table></div>
+<p>The spectrographs record 3600–9800 Å in three cameras (blue, red, near-infrared). The code in <code>desi_io.py</code> stitches them onto one 0.8 Å grid, zeroing the weight of any pixel flagged as bad and using inverse-variance weights where cameras overlap.</p>
+
+<!-- ============ FIG 1 ============ -->
+<h2><span class="fignum">Fig 1</span>Which quasars can we use?</h2>
+<figure>
+  <div class="img"><a href="figures/fig01_sample.png"><img src="figures/fig01_sample.png" alt="Left: a sky map of 856,767 DR1 quasars in the northern and southern DESI footprints, with HEALPix 10351 circled near right ascension 205 degrees, declination 32 degrees. Right: a histogram of quasar redshift from 1.5 to 4.5, with the z below 1.77 in gray, 1.77 to 2.1 in orange and above 2.1 in blue."></a></div>
+  <figcaption><b>Left:</b> sky positions of the DR1 quasars (log colour scale, quasars per bin), with the example pixel circled. <b>Right:</b> redshift distribution, coloured by how the quasars are used.</figcaption>
+</figure>
+<div class="stats">
+  <div class="stat"><b>856,767</b><span>quasars in the DR1 Lyα catalog</span></div>
+  <div class="stat"><b>709,565</b><span>with z &gt; 1.77 (used for QSO × Lyα)</span></div>
+  <div class="stat"><b>448,995</b><span>with z &gt; 2.1 (used for Lyα × Lyα)</span></div>
+</div>
+<h3>What to notice</h3>
+<ul class="notice">
+  <li><b>Redshift cuts.</b> The forest sits blueward of the Lyα emission line, at rest-frame 1040–1205 Å in the main region (region A), and the analysis only looks at observed wavelengths 3600–5772 Å. A quasar therefore needs a high enough redshift for its forest to land in that window. The paper uses \(z>2.09\) for the forest autocorrelation and \(z>1.77\) for the cross-correlation with quasar positions: quasars down to 1.77 can serve as tracers even though their own forests fall outside the observed window. These match the blue and orange cuts in the right panel.</li>
+  <li><b>Two roles for the same quasars.</b> A quasar is both a <em>background light source</em> (its forest gives \(\delta\)) and a <em>tracer</em> (its position is a point in the density field). Both uses appear in step 3.</li>
+  <li><b>Footprint.</b> This is DR1, the first year of the survey, so the footprint has gaps that later data will fill. Our example pixel sits in the northern part, near declination 32°.</li>
+  <li>The counts agree with how the DR2 paper's introduction describes the DR1 analysis: more than 700,000 quasars for the cross-correlation and more than 420,000 forest spectra for the autocorrelation.</li>
+</ul>
+
+<!-- ============ FIG 2 ============ -->
+<h2><span class="fignum">Fig 2</span>What does one quasar look like?</h2>
+<figure>
+  <div class="img"><a href="figures/fig02_one_quasar.png"><img src="figures/fig02_one_quasar.png" alt="Top: four individual exposures of one quasar at redshift 3.38, each shown offset vertically in gray, with their coadd in blue above them; each exposure has a forest signal-to-noise of about 1.8 to 2.0 per pixel and the coadd has 3.8. Bottom: the coadded spectrum from 3600 to 9800 angstroms with the Lyman alpha and Lyman beta forest regions shaded, and the Lyman beta, Lyman alpha, C IV and C III] emission lines marked."></a></div>
+  <figcaption><b>Top:</b> the four individual exposures of TARGETID 39632930871445796 (z = 3.382), offset vertically, and their coadd on top (all smoothed over 20 Å for display). <b>Bottom:</b> the coadd with 0.8 Å pixels (light gray) and 10 Å smoothing (blue). Region A is shaded blue and region B orange; dashed lines mark emission lines at the quasar redshift. The top axis converts to rest-frame wavelength.</figcaption>
+</figure>
+<h3>How to read it</h3>
+<ul class="notice">
+  <li><b>The forest is the jagged part blueward of Lyα.</b> The broad bump at about 5330 Å is the quasar's own Lyα emission. Everything bluer carries absorption from intergalactic hydrogen at redshifts below the quasar's. The smooth quasar light underneath is called the <em>continuum</em>.</li>
+  <li><b>Two forest regions.</b> Region A covers rest-frame 1040–1205 Å, which here lands at about 4560–5280 Å observed. Region B (rest frame 920–1020 Å, about 4030–4470 Å) is bluer than Lyβ, where Lyα and higher-order Lyman absorption are mixed, and is noisier. The paper treats the two regions as separate tracers.</li>
+  <li><b>Why the right-hand side matters too.</b> The C IV and C III] lines at 6790 and 8360 Å are not part of the forest. In the analysis they supply a small spectrophotometric calibration correction (from the C III region) and a way to find broad absorption line quasars (C IV), whose absorption would otherwise contaminate the forest.</li>
+  <li><b>Coadding.</b> The four exposures were taken on different nights and tiles. Each has a forest S/N of 1.8–2.0 per pixel; the coadd has 3.8, which is \(\sqrt4\) times larger, as expected for four equally deep exposures.</li>
+  <li><b>Cross-check against DESI's own number.</b> The public δ file for this sky region lists this quasar with a mean forest S/N of 3.81, matching the 3.8 we measure from the coadd.</li>
+  <li><b>Hard to see by eye:</b> at a forest S/N of 1–2 per pixel the flux error is roughly 50–100% of the flux, which is typically larger than the absorption fluctuations we want to measure. This is why the continuum has to be fit carefully in step 2, and why the signal is extracted by averaging over many quasars.</li>
+</ul>
+
+<!-- ============ FIG 3 ============ -->
+<h2><span class="fignum">Fig 3</span>Two facts that drive the statistics</h2>
+<figure>
+  <div class="img"><a href="figures/fig03_coadd_checks.png"><img src="figures/fig03_coadd_checks.png" alt="Left: a density plot comparing the inverse variance of the coadd against the sum of the exposures' inverse variances, with all points lying on the one-to-one line. Right: dots showing the mean forest signal-to-noise for 84 quasars grouped by number of exposures, with medians of about 0.6, 1.8, 1.4 and 3.6 for 1, 2, 3 and 4 exposures."></a></div>
+  <figcaption><b>(a)</b> For quasars with several exposures, the inverse variance (ivar) of the coadd against the sum of the exposures' ivars, pixel by pixel (camera B, forest window; 38,076 pixels from 61 quasars). <b>(b)</b> Mean forest S/N per 0.8 Å pixel for the 84 quasars with z &gt; 2.1 in this pixel, grouped by number of exposures, with medians in orange.</figcaption>
+</figure>
+<div class="cols">
+<div>
+<h3>(a) A coadd adds inverse variances</h3>
+<p>The inverse variance of a pixel, \(1/\sigma^2\), is the natural weight, and the coadd is inverse-variance weighted, so its ivar should equal the sum over exposures. The points fall on the one-to-one line, with a median ratio of 1.000000.</p>
+<p class="small">The exceptions are rare: 45 of 203,571 valid camera-B pixels (0.02%, in 8 quasars) differ by more than 0.1%, always with the coadd lower than the sum, by 20–40%. I have not yet traced the cause; one possibility is that the coadd drops pixels from an exposure that my simple mask treats as good.</p>
+</div>
+<div>
+<h3>(b) Each forest pixel is very noisy</h3>
+<p>The mean forest S/N per pixel has a median of <b>1.5</b>, and 67% of these quasars are below 2. By number of exposures the medians are 0.61 (24 quasars with 1 exposure), 1.75 (25 with 2), 1.43 (26 with 3) and 3.62 (9 with 4). The trend is not monotonic because quasars differ in brightness and exposures differ in depth.</p>
+</div>
+</div>
+<div class="callout">
+<p><b>Why this matters.</b> With the flux known to only 50–100% per pixel, any one pixel says little about the density fluctuation, yet the median forest here spans about 670 pixels. A single spectrum says little; the BAO feature only appears after averaging products of pixel pairs over hundreds of thousands of sightlines. That is exactly the job of the correlation function in step 3, and the reason a careful covariance matrix (15,000 × 15,000 in the paper) is needed.</p>
+</div>
+
+<h2>What step 1 established</h2>
+<ul class="notice">
+  <li>The public DR1 products reproduce the sample sizes quoted for the DR1 Lyα analysis, so we are working with the right catalog.</li>
+  <li>We can read individual and coadded DESI spectra, stitch the cameras, and locate the forest regions.</li>
+  <li>The coadd is an inverse-variance-weighted sum of the exposures, so forest noise falls as expected when exposures are combined.</li>
+  <li>The forest has S/N of order 1 per pixel, so everything that follows is a statistical estimate over a very large sample.</li>
+</ul>
+
+<h2>What comes next</h2>
+<div class="scroll"><table>
+<thead><tr><th>Step</th><th>Goal</th><th>Check against</th></tr></thead>
+<tbody>
+<tr><td>2. Transmission field</td><td>Fit each quasar's continuum, mask DLAs, BALs and sky lines, compute \(\delta\)</td><td>Public <code>delta-772.fits.gz</code>, the δ file covering our example pixel (82 of its 84 quasars at z &gt; 2.1 are in it)</td></tr>
+<tr><td>3. Correlations</td><td>Compute \(\xi(r_\parallel,r_\perp)\) and wedges for the four correlations</td><td>Public <code>cf_*_exp.fits</code> files and covariance</td></tr>
+<tr><td>4. Fit</td><td>Fit \(\alpha_\parallel,\alpha_\perp\) with the Vega model</td><td>Paper values (modulo blinding)</td></tr>
+</tbody></table></div>
+
+<h2>Reproduce it</h2>
+<pre><code># data in lya_bao/data/ (git-ignored) or point LYA_BAO_DATA at it
+pip install numpy matplotlib fitsio healpy
+cd lya_bao
+LYA_BAO_DATA=/path/to/data python 01_spectra.py</code></pre>
+<p class="small">Code: <code>desi_io.py</code> (readers and helpers) and <code>01_spectra.py</code> (these three figures). Full data list and notes: <a href="README.md">README</a>.</p>
+</main>
+<script>
+function renderMath(){
+  renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false});
+}
+if (window.renderMathInElement) renderMath(); else addEventListener('load', renderMath);
+</script>
+</body>
+</html>
