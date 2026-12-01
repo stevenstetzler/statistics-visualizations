@@ -151,3 +151,10 @@ vite.config.ts.timestamp-*
 # lya_bao: downloaded DESI data (large)
 lya_bao/data
 lya_bao/__pycache__/
+
+# lya_bao/vega_dr1: generated configs, logs and Vega diagnostic plots (keep make_configs.py and the result fits)
+lya_bao/vega_dr1/*.ini
+lya_bao/vega_dr1/*.log
+lya_bao/vega_dr1/*.done
+lya_bao/vega_dr1/results*/*.png
+lya_bao/vega_dr1/results*/*.log

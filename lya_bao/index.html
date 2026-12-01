@@ -69,8 +69,9 @@ figcaption{font-size:13.5px;color:var(--muted);margin-top:8px;max-width:78ch}
 .fignum{display:inline-block;background:var(--blue);color:#fff;border-radius:6px;padding:0 8px;font-size:13px;font-weight:700;margin-right:6px}
 ul.notice{padding-left:20px;margin:8px 0}
 ul.notice li{margin:5px 0}
-.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-@media (max-width:760px){.cols{grid-template-columns:1fr}}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.cols>div{min-width:0}
+@media (max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
 .stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
 .stat b{display:block;font-size:24px;letter-spacing:-.01em}
 .stat span{color:var(--muted);font-size:13px}
@@ -97,6 +98,7 @@ $$\alpha_\parallel=\frac{D_H(z_{\rm eff})/r_d}{\left[D_H(z_{\rm eff})/r_d\right]
 <tbody>
 <tr><td>DESI DR2 (the paper)</td><td class="num">1.002 ± 0.011</td><td class="num">0.995 ± 0.013</td><td>1.1% and 1.3% precision; gives \(D_H/r_d = 8.632\pm0.098\pm0.026\) and \(D_M/r_d = 38.99\pm0.52\pm0.12\)</td></tr>
 <tr><td>DESI DR1</td><td class="num">0.988 ± 0.020</td><td class="num">1.013 ± 0.023</td><td>about half the precision; from the paper's figure data</td></tr>
+<tr><td><b>This walkthrough</b>, public DR1 (step 4)</td><td class="num">0.9895 ± 0.0195</td><td class="num">1.0132 ± 0.0230</td><td>reproduces the published DR1 result</td></tr>
 <tr><td>Fiducial cosmology</td><td class="num">1</td><td class="num">1</td><td>\(D_H/r_d = 8.6172\), \(D_M/r_d = 39.1879\) at \(z=2.33\)</td></tr>
 </tbody></table></div>
 <p class="small">Source: Karim et al., <em>DESI DR2 results I: BAO from the Lyman-α forest</em>, Phys. Rev. D 112, 083514 (2025), Table I and Table II, and the paper's Zenodo figure data.</p>
@@ -106,13 +108,13 @@ $$\alpha_\parallel=\frac{D_H(z_{\rm eff})/r_d}{\left[D_H(z_{\rm eff})/r_d\right]
   <li class="here"><b>Spectra</b>Pick the quasars, coadd their exposures, locate the forest in each spectrum.</li>
   <li class="here"><b>Transmission field δ</b>Estimate each quasar's unabsorbed continuum, then measure the fluctuation \(\delta=f/(\bar F C)-1\).</li>
   <li class="here"><b>Correlations</b>Average products \(\delta_i\delta_j\) of pixel pairs into \(\xi(r_\parallel,r_\perp)\), plus the covariance.</li>
-  <li><b>Fit</b>Fit a BAO model to \(\xi\) to get \(\alpha_\parallel\) and \(\alpha_\perp\).</li>
+  <li class="here"><b>Fit</b>Fit a BAO model to \(\xi\) to get \(\alpha_\parallel\) and \(\alpha_\perp\).</li>
 </ol>
-<p>This page covers <b>steps 1 to 3</b>. Step 1 builds intuition for the raw material: how many quasars there are, what a single spectrum contains, and how noisy the forest is. Step 2 turns the spectra into the transmission field \(\delta\) and checks the result against DESI's own published file. Step 3 turns \(\delta\) into the correlation functions the BAO fit uses and checks a recomputed piece against DESI's release. The noisiness found in step 1 is the reason the rest of the pipeline is statistical.</p>
+<p>This page covers <b>all four steps</b>. Step 1 builds intuition for the raw material: how many quasars there are, what a single spectrum contains, and how noisy the forest is. Step 2 turns the spectra into the transmission field \(\delta\) and checks the result against DESI's own published file. Step 3 turns \(\delta\) into the correlation functions the BAO fit uses and checks a recomputed piece against DESI's release. Step 4 fits the BAO model to them with Vega, and reproduces DESI's published DR1 measurement. The noisiness found in step 1 is the reason the rest of the pipeline is statistical.</p>
 
 <div class="callout warn">
 <p><b>Why DR1 and not DR2?</b> The paper analyzes DESI DR2, whose spectra and catalogs are not public yet; the DESI release page lists only the Early Data Release and DR1, and the paper's Zenodo record contains only figure-level data. DR1 is public and was analyzed with the same method (DESI2024-IV), so it lets us walk the whole pipeline.</p>
-<p><b>Blinding.</b> The public DR1 δ and correlation files are labelled <code>BLINDING = desi_y1</code>. For δ this turned out to be only a label (Fig 6), and the evidence in step 3 suggests the same for the correlations, so a fit in step 4 should reproduce the published DR1 numbers in the table above. That is still to be confirmed by the fit.</p>
+<p><b>Blinding.</b> The public DR1 δ and correlation files are labelled <code>BLINDING = desi_y1</code>. For δ this turned out to be only a label (Fig 6), and so it is for the correlations: the fit in step 4 reproduces the published DR1 numbers in the table above, so the public data are not numerically blinded.</p>
 </div>
 
 <h2>Step 1: the data</h2>
@@ -384,7 +386,7 @@ $$\xi_M=\frac{\sum_{(i,j)\in M} w_i\,w_j\,\delta_i\,\delta_j}{\sum_{(i,j)\in M} 
 <p><b>What this does and does not show.</b> The recomputation shows that my estimator equals picca's exactly, and that the 66-pixel patch is statistically consistent with DESI's release. It does <em>not</em> recompute the full sample, the Lyα×Lyβ or quasar cross-correlations, the distortion matrices or the covariance; for those I use the released files in step 4. And a patch this size is insensitive to a small BAO shift of a few percent, so this is a check of the correlation function, not of the final measurement.</p>
 </div>
 <div class="callout">
-<p><b>Blinding, revisited.</b> picca's correlation code, run with the plain fiducial cosmology, produced results that agree with the release within the patch's errors (Fig 10c, Fig 12b). That rules out a large hidden shift but not one of a few percent. The current picca export tool also lists the <code>desi_y1</code> tag among the strategies it treats as "not blinded": for those it renames <code>DA_BLIND</code> to <code>DA</code> and applies no template, and the released files carry the exported name <code>DA</code>. Together this suggests that the public DR1 correlations are the unblinded ones, and that my earlier warning about step 4 was too cautious. Only the fit can confirm it, by reproducing the published DR1 values.</p>
+<p><b>Blinding, revisited.</b> picca's correlation code, run with the plain fiducial cosmology, produced results that agree with the release within the patch's errors (Fig 10c, Fig 12b). That rules out a large hidden shift but not one of a few percent. The current picca export tool also lists the <code>desi_y1</code> tag among the strategies it treats as "not blinded": for those it renames <code>DA_BLIND</code> to <code>DA</code> and applies no template, and the released files carry the exported name <code>DA</code>. Together this suggests that the public DR1 correlations are the unblinded ones, and that my earlier warning about step 4 was too cautious. Step 4 confirmed it: the fit reproduces the published DR1 values.</p>
 </div>
 
 <h2>What step 3 established</h2>
@@ -394,12 +396,109 @@ $$\xi_M=\frac{\sum_{(i,j)\in M} w_i\,w_j\,\delta_i\,\delta_j}{\sum_{(i,j)\in M} 
   <li>The full 15,000-element DR1 data vector, with its covariance and distortion matrices, is available in the release, so step 4 can use it directly.</li>
 </ul>
 
-<h2>What comes next</h2>
+<!-- ================= STEP 4 ================= -->
+<h2>Step 4: fitting the BAO scale</h2>
+<p>The last step compares the four measured correlations with a model and finds the two numbers \(\alpha_\parallel\) and \(\alpha_\perp\) that best rescale the BAO feature. I used <a href="https://github.com/andreicuceu/vega">Vega</a> (v1.8.1), the code DESI itself uses, with the model setup of the published DR1 analysis (DESI2024-IV) and only the public DR1 files.</p>
+
+<h3>What is being fitted</h3>
+<p>The fit minimizes a Gaussian \(\chi^2\) over the <b>9,540 bins</b> with \(10<r<180\,h^{-1}\)Mpc (of the 15,000 in the data vector), using the released smoothed covariance for all four correlations jointly:</p>
+$$\chi^2=\bigl(\mathbf d-\mathbf m(\theta)\bigr)^{T}\,C^{-1}\,\bigl(\mathbf d-\mathbf m(\theta)\bigr),\qquad \mathbf m=D\,\boldsymbol\xi_{\rm model}(\theta).$$
+<p>The model \(\boldsymbol\xi_{\rm model}\) starts from the linear matter power spectrum of the fiducial Planck 2018 cosmology at \(z=2.33\), split into a BAO "peak" and a smooth part, and only the peak's coordinates are rescaled by \(\alpha_\parallel\) and \(\alpha_\perp\). On top of that it models what makes the Lyα forest different from galaxies. All 17 fitted parameters are in the table below.</p>
 <div class="scroll"><table>
-<thead><tr><th>Step</th><th>Goal</th><th>Check against</th></tr></thead>
+<thead><tr><th>Ingredient</th><th>What it does</th><th>Fitted parameters</th></tr></thead>
 <tbody>
-<tr><td>4. Fit</td><td>Fit \(\alpha_\parallel,\alpha_\perp\) with the Vega model</td><td>The published DR1 values (\(\alpha_\parallel=0.988\pm0.020\), \(\alpha_\perp=1.013\pm0.023\)); the DR2 paper's values for reference</td></tr>
+<tr><td>BAO scale</td><td>rescales the peak along and across the line of sight</td><td>\(\alpha_\parallel,\ \alpha_\perp\)</td></tr>
+<tr><td>Bias and redshift-space distortions</td><td>how strongly the forest (and quasars) trace matter, and how velocities stretch it along the line of sight (Kaiser model)</td><td>\(b_{\rm Ly\alpha},\ \beta_{\rm Ly\alpha},\ b_{\rm QSO}\)</td></tr>
+<tr><td>High-column-density systems</td><td>absorbers too weak to mask but still clustered (Rogers et al. 2018 profile)</td><td>\(b_{\rm HCD},\ \beta_{\rm HCD},\ L_{0}^{\rm HCD}\)</td></tr>
+<tr><td>Metals</td><td>correlations from other absorbers mistaken for Lyα (Si II 1190, 1193, 1260; Si III 1207; C IV), with matrices computed by Vega from the redshift distributions of the pixels and quasars</td><td>five metal biases</td></tr>
+<tr><td>Quasar effects</td><td>quasar velocity dispersion and redshift errors; the quasar's own radiation changing nearby absorption (transverse proximity effect)</td><td>\(\sigma_v\), \(\Delta r_\parallel\), proximity-effect strength</td></tr>
+<tr><td>Instrument</td><td>correlated noise from sky subtraction</td><td>one amplitude</td></tr>
+<tr><td>Distortion matrix \(D\)</td><td>applies the continuum-fitting distortion of step 2 to the model, the counterpart of the projection in step 3</td><td>none (fixed by the data)</td></tr>
 </tbody></table></div>
+<p>Held fixed are the non-linear BAO broadening (\(\sigma_{\rm NL}\)) and the small-scale non-linear correction. One metal bias has a Gaussian prior from the C IV forest region (\(-0.0243\pm0.0015\)) and \(\beta_{\rm HCD}\) one from the DR1 analysis (\(0.5\pm0.09\)).</p>
+
+<h3>Inputs, all public</h3>
+<ul class="notice">
+  <li>the four <code>cf_*_exp.fits</code> correlations (step 3), four <code>dmat_*.fits</code> distortion matrices (4.5 GB), and the 15,000×15,000 smoothed covariance (1.8 GB), all from <code>vac/dr1/lya-correlations</code>;</li>
+  <li>the Lyα and Lyβ <code>delta_attributes</code> files (step 2) and the DR1 quasar catalog (step 1), which Vega uses to build the metal matrices;</li>
+  <li>the Planck 2018 template shipped with Vega.</li>
+</ul>
+
+<!-- ============ FIG 13 ============ -->
+<h2><span class="fignum">Fig 13</span>The best-fit model against the data</h2>
+<figure>
+  <div class="img"><a href="figures/fig13_fit_wedges.png"><img src="figures/fig13_fit_wedges.png" alt="Four panels of correlation wedges as in Fig 9, now with a solid colored line for the best-fit model through the data points of each of the four wedges. The model follows the data in all four correlations, including the step near 100 in the highest-mu wedge of Lya times Lya. Each panel title gives its chi-square per number of bins, close to 1 to 1."></a></div>
+  <figcaption>The four correlations (points, as in Fig 9) and the best-fit model (lines), averaged in the same wedges. Each title gives the correlation's \(\chi^2\) and number of fitted bins.</figcaption>
+</figure>
+<div class="stats">
+  <div class="stat"><b>9630 / 9523</b><span>total \(\chi^2\) / degrees of freedom (9,540 bins, 17 parameters): \(\chi^2\)/dof = 1.011, PTE 0.22</span></div>
+  <div class="stat"><b>1.01 – 1.04</b><span>\(\chi^2\) per bin in each of the four correlations (PTE 0.10 to 0.39)</span></div>
+  <div class="stat"><b>0 of 17</b><span>parameters at a prior limit</span></div>
+</div>
+<ul class="notice">
+  <li>The model follows the data in every wedge, including the broadband (which is mostly the distortion matrix, metals and HCDs) and the small step at \(r_d\) that carries the BAO information.</li>
+  <li>The nuisance parameters land at physically sensible values: for example \(b_{\rm Ly\alpha}=-0.109\pm0.005\), \(\beta_{\rm Ly\alpha}=1.71\pm0.08\), \(b_{\rm QSO}=3.45\pm0.05\), and the C IV bias \(-0.0244\pm0.0015\), right on its prior. The full table is in <code>figures/step4_summary.json</code>.</li>
+</ul>
+
+<!-- ============ FIG 14 ============ -->
+<h2><span class="fignum">Fig 14</span>A failed first attempt, and what it teaches</h2>
+<p>My first fit did not look like this. It gave \(\chi^2/{\rm dof}=1.62\) (PTE of 0), with \(\beta_{\rm Ly\alpha}\) pinned at its upper limit of 3 and the metal biases pinned at zero. The cause was one file: the <code>DM</code> column inside each exported <code>cf_*_exp.fits</code> is the <b>identity matrix</b> (checked: ones on the diagonal and nothing else), a placeholder, so I had effectively switched off the distortion matrix. The real matrices are the separate <code>dmat_*.fits</code> files.</p>
+<figure>
+  <div class="img"><a href="figures/fig14_distortion_matrix.png"><img src="figures/fig14_distortion_matrix.png" alt="Two panels showing the Lya times Lya wedges for mu above 0.95 and between 0.8 and 0.95. Data points are shown with two model curves: a dashed black curve, the best fit with an identity distortion matrix, which stays smooth and far above the data at around minus 0.35 in the first panel; and a solid colored curve, the best fit with the real distortion matrix, which follows the data down to minus 1.0."></a></div>
+  <figcaption>The Lyα×Lyα wedges along the line of sight (left) and close to it (right). Dashed: the best fit I got with an identity "distortion matrix". Solid: the best fit with the real one. The two fits differ in their parameters; each is the best that its version of the model can do.</figcaption>
+</figure>
+<ul class="notice">
+  <li><b>Without the distortion matrix, the model cannot reach the data</b> along the line of sight: the dashed curve stays near \(r^2\xi\approx-0.4\) while the data fall to \(-1\). That deep trough is largely the continuum fit removing each forest's mean and slope (steps 2 and 3), so a model that does not apply the same operation cannot reproduce it.</li>
+  <li><b>The warning signs were all visible</b>: \(\chi^2/{\rm dof}\) well above 1, a PTE of zero, parameters at their limits, and a model that visibly misses a whole wedge. Any one of them should send you back to check the inputs.</li>
+  <li>The total \(\chi^2\) fell from 15,407 to 9,630 once the real matrices were used.</li>
+</ul>
+
+<!-- ============ FIG 15 ============ -->
+<h2><span class="fignum">Fig 15</span>The measurement</h2>
+<div class="cols">
+<div>
+<figure style="margin-top:0">
+  <div class="img"><a href="figures/fig15_alpha_plane.png"><img src="figures/fig15_alpha_plane.png" alt="The alpha parallel versus alpha perpendicular plane from 0.9 to 1.1, with filled blue 68 and 95 percent ellipses for this DR1 fit centred near 0.989, 1.013 and an orange dashed outline for the published DR1 result lying almost exactly on top of it. A smaller aqua filled ellipse for the published DR2 result sits at about 1.002, 0.995 inside the DR1 ellipse, and a gray dashed ellipse for eBOSS DR16 sits lower right."></a></div>
+  <figcaption>68% and 95% regions in the \((\alpha_\parallel,\alpha_\perp)\) plane. All are Gaussian ellipses built from the quoted errors and correlation.</figcaption>
+</figure>
+</div>
+<div>
+<div class="scroll"><table>
+<thead><tr><th></th><th class="num">α<sub>∥</sub></th><th class="num">α<sub>⊥</sub></th><th class="num">ρ</th></tr></thead>
+<tbody>
+<tr><td><b>This fit</b> (public DR1)</td><td class="num">0.9895 ± 0.0195</td><td class="num">1.0132 ± 0.0230</td><td class="num">−0.463</td></tr>
+<tr><td>DESI DR1, published</td><td class="num">0.988 ± 0.020</td><td class="num">1.013 ± 0.023</td><td class="num">−0.46</td></tr>
+<tr><td>DESI DR2, the paper</td><td class="num">1.002 ± 0.011</td><td class="num">0.995 ± 0.013</td><td class="num">−0.46</td></tr>
+</tbody></table></div>
+<p class="small">Published values from the paper's Zenodo figure data. My errors are the Minuit (Hesse) errors of the best fit.</p>
+<p>With the fiducial distances at \(z=2.33\) (\(D_H/r_d=8.6172\), \(D_M/r_d=39.1879\), Table I of the paper) this gives</p>
+$$D_H/r_d=8.53\pm0.17,\qquad D_M/r_d=39.70\pm0.90 .$$
+</div>
+</div>
+<ul class="notice">
+  <li><b>It reproduces the published DR1 result.</b> The best-fit values agree with the published ones to within 0.0015 in both \(\alpha_\parallel\) and \(\alpha_\perp\), the errors to the quoted precision, and the correlation coefficient to \(-0.463\) against \(-0.46\).</li>
+  <li><b>DR2 improves on DR1 by about a factor of 2</b> and is consistent with it: the DR2 point is well inside the DR1 contours (in the paper: 1.1% and 1.3% against 2.0% and 2.3% here).</li>
+  <li><b>The blinding question is closed.</b> A fit to the public DR1 files returns the published values, so these files are not numerically blinded. The <code>desi_y1</code> label I worried about in steps 2 and 3 was only a label. Vega's code agrees: it reads <code>desi_y1</code> files as not blinded.</li>
+</ul>
+
+<h2>What step 4 established</h2>
+<ul class="notice">
+  <li>Starting from public DR1 data, with Vega and only the published DR1 model setup, the BAO fit gives \(\alpha_\parallel=0.9895\pm0.0195\) and \(\alpha_\perp=1.0132\pm0.0230\), which match the published DR1 result.</li>
+  <li>The fit quality is good (\(\chi^2/{\rm dof}=1.011\), PTE 0.22) and no parameter is at a limit.</li>
+  <li>Together with steps 1 to 3, the chain from spectra to \(\alpha_\parallel\) and \(\alpha_\perp\) is understood, with these limits: only the Lyα×Lyα correlation was recomputed from δ (on a patch), and the others, the distortion matrices and the covariance are DESI's released products.</li>
+</ul>
+<div class="callout warn">
+<p><b>What was not done.</b> I report the Minuit best fit and its Hessian errors, not DESI's nested-sampling posterior means, so small differences from the published numbers would have been plausible. I did not repeat the paper's robustness tests (alternative scale cuts, no metals, no broadband and so on), and DR2 itself cannot be reproduced until its data are released.</p>
+</div>
+
+<h2>Where this leaves us</h2>
+<p>The chain is complete for DR1: public spectra, the δ field, the correlations, and a BAO fit that reproduces DESI's published measurement. What I did <em>not</em> do, and what would be natural next steps:</p>
+<ul class="notice">
+  <li><b>Recompute more of the correlations.</b> Only Lyα×Lyα was recomputed (on a patch). The cross-correlations, the distortion matrices and the covariance are DESI's products; recomputing them on the full sample is a multi-hour to multi-day job on this machine.</li>
+  <li><b>Repeat the paper's robustness tests</b> on DR1: alternative scale cuts, no metals, no HCD priors, additive broadband terms, and so on (the paper's Appendix B and Fig 11).</li>
+  <li><b>Use nested sampling</b> instead of the minimizer, as DESI does, to get posterior means and not best-fit values.</li>
+  <li><b>DR2.</b> The paper's own result needs DR2 data that are not yet public. The pipeline here would apply to it unchanged, with the DR2 inputs and the paper's added theoretical systematic of 0.3% on each \(\alpha\).</li>
+</ul>
 
 <h2>Reproduce it</h2>
 <pre><code># data in lya_bao/data/ (git-ignored) or point LYA_BAO_DATA at it
@@ -408,12 +507,20 @@ cd lya_bao
 LYA_BAO_DATA=/path/to/data python 01_spectra.py   # Figs 1-3
 LYA_BAO_DATA=/path/to/data python 02_deltas.py    # Figs 4-7
 LYA_BAO_DATA=/path/to/data python 03_correlations.py   # Figs 8-12 (needs the cached patches, below)
+LYA_BAO_DATA=/path/to/data python 04_fit.py            # Figs 13-16 (needs the Vega fit, below)
 
 # the 66-healpix patch, with picca itself (15.6 min on 4 cores):
 pip install --no-deps picca==9.0.0 numba h5py
 picca_cf.py --in-dir data/patch_r20 --out data/cf_out/cf_r20.fits --rebin-factor 3 \
-            --fid-Om 0.315 --fid-Or 7.963e-05 --nside 16 --nproc 4</code></pre>
-<p class="small">Code: <code>desi_io.py</code> (readers and helpers), <code>desi_delta.py</code> (the δ extraction), <code>desi_corr.py</code> (the correlation estimator), <code>cache_patches.py</code>, and <code>01_spectra.py</code>, <code>02_deltas.py</code>, <code>03_correlations.py</code> (the figures). Steps 2 and 3 need more public files (the δ attribute files, the DLA catalog, 66 δ files within 20° of our healpix, and the four released <code>cf_*_exp.fits</code> correlation files); the full data list and notes are in the <a href="README.md">README</a>.</p>
+            --fid-Om 0.315 --fid-Or 7.963e-05 --nside 16 --nproc 4
+
+# the BAO fit, with Vega (needs Python >= 3.11; ~8 min on 4 cores; ~5 GB of memory):
+git clone https://github.com/andreicuceu/vega.git && pip install --no-deps -e vega
+pip install astropy cachetools mcfit getdist GitPython iminuit numba
+cd lya_bao/vega_dr1
+VEGA_SRC=/path/to/vega LYA_BAO_DATA=/path/to/data python make_configs.py
+python /path/to/vega/bin/run_vega.py main_baseline.ini</code></pre>
+<p class="small">Code: <code>desi_io.py</code> (readers and helpers), <code>desi_delta.py</code> (the δ extraction), <code>desi_corr.py</code> (the correlation estimator), <code>cache_patches.py</code>, <code>vega_dr1/make_configs.py</code> (the Vega configs), and <code>01_spectra.py</code> to <code>04_fit.py</code> (the figures). Steps 2 to 4 need more public files (the δ attribute files, the DLA catalog, 66 δ files within 20° of our healpix, and the released correlations, distortion matrices and covariance); the full data list and notes are in the <a href="README.md">README</a>.</p>
 </main>
 <script>
 function renderMath(){
