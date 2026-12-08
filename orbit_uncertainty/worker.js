@@ -27,7 +27,7 @@ async function handle(m) {
         self.postMessage({ id: m.id, type: 'stm', xs: s.xs, Phis: s.Phis, n: s.n }, [s.xs.buffer, s.Phis.buffer]);
       } else self.postMessage({ id: m.id, type: 'ready' });
     } else if (m.type === 'ut') {
-      const w = O.utWeights(model.n, m.alpha, m.beta, m.kappa), S = O.sigmaPoints(model.x0, P0, w);
+      const w = O.utWeights(model.n, m.alpha, m.beta, m.kappa), S = O.sigmaPoints(model.x0, P0, w, m.sqrt);
       const M = 2 * model.n + 1, e = O.propagateEnsemble(model, tOut, S, M);
       self.postMessage({ id: m.id, type: 'ut', X: e.X, M, Wm: w.Wm, Wc: w.Wc, lam: w.lam, gamma: w.gamma, hit: e.hit }, [e.X.buffer]);
     } else if (m.type === 'mc') {

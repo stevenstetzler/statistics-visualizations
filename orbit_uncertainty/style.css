@@ -84,3 +84,4 @@ table.mat th{color:var(--muted);font-weight:600}
   padding:6px 9px;font-size:12px;line-height:1.4;box-shadow:0 2px 10px #0002;display:none;font-variant-numeric:tabular-nums}
 .prog{display:inline-block;width:60px;height:5px;border-radius:3px;background:var(--line);vertical-align:middle;margin-right:5px;overflow:hidden}
 .prog i{display:block;height:100%;background:var(--mc)}
+h3.sec{font-size:17px;margin:28px 0 6px}

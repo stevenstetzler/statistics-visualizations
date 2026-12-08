@@ -6,7 +6,7 @@ const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n
 const KM = O.AU_KM, CHI3 = 14.156; // chi^2_3 at 99.73%
 
 const st = { key: 'apophis', scale: 1, N: 500, k: 0, useParams: true, plane: 'AC', equal: false, comp: 0,
-  la: 0, beta: 2, kappa: 0 };
+  la: 0, beta: 2, kappa: 0, sqrt: 'chol', rho: 0.7 };
 const JUMPS = {
   apophis: [['start', 2459215.5], ['before 2029 flyby', 2462228], ['after flyby', 2462244], ['end', Infinity]],
   '2024yr4': [['start', 0], ['before 2032 Moon pass', 2463580], ['after', 2463604], ['end', Infinity]],
@@ -80,7 +80,7 @@ function setup() {
   slow.postMessage({ type: 'mc', id, N: st.N, seed: 11 });
   status(0);
 }
-const utParams = () => ({ alpha: 10 ** st.la, beta: st.beta, kappa: st.kappa });
+const utParams = () => ({ alpha: 10 ** st.la, beta: st.beta, kappa: st.kappa, sqrt: st.sqrt });
 function rerunUT() { fast.postMessage({ type: 'ut', id: reqId, ...utParams() }); }
 function onFast(ev) {
   const m = ev.data;
@@ -351,9 +351,63 @@ function renderWeights() {
   const n = model.n, w = O.utWeights(n, 10 ** st.la, st.beta, st.kappa);
   $('oA').textContent = (10 ** st.la).toPrecision(2); $('oB').textContent = st.beta.toFixed(1); $('oKap').textContent = st.kappa.toFixed(1);
   const bad = (v) => v < 0 ? `<b style="color:var(--stm)">${v.toPrecision(4)}</b>` : v.toPrecision(4);
-  $('wTable').innerHTML = table(['n', 'points 2n+1', 'λ', 'spread √(n+λ) (σ)', 'W<sub>0</sub><sup>(m)</sup>', 'W<sub>0</sub><sup>(c)</sup>', 'W<sub>i</sub> (each)'],
-    [{ c: [n, 2 * n + 1, w.lam.toPrecision(4), w.gamma.toPrecision(3), bad(w.Wm[0]), bad(w.Wc[0]), w.Wm[1].toPrecision(4)] }]);
+  const sumW = Array.from(w.Wm).reduce((a, b) => a + b, 0);
+  $('wTable').innerHTML = table(['n', 'points 2n+1', 'λ', 'spread γ = √(n+λ) (σ)', 'W<sub>0</sub><sup>(m)</sup>', 'W<sub>0</sub><sup>(c)</sup>', 'W<sub>i</sub> (each)', 'Σ W<sup>(m)</sup>', 'E[z⁴] = n+λ (Gaussian: 3)'],
+    [{ c: [n, 2 * n + 1, w.lam.toPrecision(4), w.gamma.toPrecision(3), bad(w.Wm[0]), bad(w.Wc[0]), w.Wm[1].toPrecision(4), sumW.toFixed(6), (n + w.lam).toPrecision(4)] }]);
+  renderToy();
   $('wNote').textContent = n > 6 ? `This solution also estimates ${model.paramNames.join(' and ')}, so the state has n = ${n} entries and the transform uses ${2 * n + 1} points.` : '';
+}
+
+
+// ------------------------------------------------------------------ 2-D toy
+function renderToy() {
+  const w = O.utWeights(2, 10 ** st.la, st.beta, st.kappa), g = w.gamma;
+  $('oRho').textContent = st.rho.toFixed(2);
+  const sx = 1, sy = 0.6, P = [[sx * sx, st.rho * sx * sy], [st.rho * sx * sy, sy * sy]];
+  const sets = { chol: O.matrixSqrt(P, 'chol'), sym: O.matrixSqrt(P, 'sym') };
+  const S = sets[st.sqrt], other = sets[st.sqrt === 'chol' ? 'sym' : 'chol'];
+  const ut = css('--ut'), ink = css('--ink'), mut = css('--muted');
+  const pts = (M) => [[0, 0], [g * M[0][0], g * M[1][0]], [g * M[0][1], g * M[1][1]], [-g * M[0][0], -g * M[1][0]], [-g * M[0][1], -g * M[1][1]]];
+  const panel = (svg, R, draw) => {
+    const W = 360, H = 300, m = 14;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.replaceChildren();
+    const sc = Math.min(W - 2 * m, H - 2 * m) / (2 * R), X = (v) => W / 2 + v * sc, Y = (v) => H / 2 - v * sc;
+    svg.append(el('line', { x1: m, x2: W - m, y1: Y(0), y2: Y(0), class: 'tick' }), el('line', { x1: X(0), x2: X(0), y1: m, y2: H - m, class: 'tick' }));
+    draw(X, Y, sc);
+  };
+  const dia = (svg, x, y, fill, lab) => {
+    const s5 = 6; svg.append(el('path', { d: `M${x},${y - s5}L${x + s5},${y}L${x},${y + s5}L${x - s5},${y}Z`, fill: fill || css('--stage'), stroke: fill ? css('--stage') : mut, 'stroke-width': 1.5 }));
+    if (lab) svg.append(el('text', { x: x + 8, y: y - 7, class: 'val' }, lab));
+  };
+  const labs = ['0', '+1', '+2', '−1', '−2'];
+  if (!(g > 0)) { for (const id of ['pZ', 'pX']) { const v = $(id); v.setAttribute('viewBox', '0 0 360 300'); v.replaceChildren(el('text', { x: 180, y: 150, 'text-anchor': 'middle' }, 'n + λ ≤ 0 for n = 2: no real spread')); } return; }
+  const Rz = Math.max(g, 1) * 1.3;
+  panel($('pZ'), Rz, (X, Y, sc) => {
+    const svg = $('pZ');
+    svg.append(el('circle', { cx: X(0), cy: Y(0), r: sc, fill: 'none', stroke: mut, 'stroke-width': 1.5 }));
+    svg.append(el('circle', { cx: X(0), cy: Y(0), r: g * sc, fill: 'none', stroke: ut, 'stroke-width': 1.5, 'stroke-dasharray': '5 4' }));
+    pts([[1, 0], [0, 1]]).forEach((p, i) => dia(svg, X(p[0]), Y(p[1]), ut, labs[i]));
+    svg.append(el('text', { x: 8, y: 16 }, `z-space, γ = ${g.toFixed(2)}`));
+  });
+  // state space: isotropic scale covering the gamma-sigma ellipse
+  const ell = (k) => ellipsePts(P, [0, 0], k);
+  const big = ell(Math.max(g, 1)), Rx = Math.max(...big.map((p) => Math.max(Math.abs(p[0]), Math.abs(p[1] * 300 / 360)))) * 1.15;
+  panel($('pX'), Rx, (X, Y) => {
+    const svg = $('pX'), poly = (pp, st2) => svg.append(el('polyline', { points: pp.map((p) => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' '), fill: 'none', ...st2 }));
+    poly(ell(1), { stroke: mut, 'stroke-width': 1.5 });
+    poly(ell(g), { stroke: ut, 'stroke-width': 1.5, 'stroke-dasharray': '5 4' });
+    pts(other).slice(1).forEach((p) => dia(svg, X(p[0]), Y(p[1]), null));
+    for (const j of [0, 1]) {
+      const x2 = X(S[0][j]), y2 = Y(S[1][j]), ang = Math.atan2(y2 - Y(0), x2 - X(0)), h = 7;
+      svg.append(el('line', { x1: X(0), y1: Y(0), x2, y2, stroke: ink, 'stroke-width': 1.5 }));
+      svg.append(el('path', { d: `M${x2},${y2}L${x2 - h * Math.cos(ang - 0.4)},${y2 - h * Math.sin(ang - 0.4)}L${x2 - h * Math.cos(ang + 0.4)},${y2 - h * Math.sin(ang + 0.4)}Z`, fill: ink }));
+      const mx = (X(0) + x2) / 2, my = (Y(0) + y2) / 2; svg.append(el('text', { x: mx + 11 * Math.sin(ang), y: my - 11 * Math.cos(ang) + 4, 'text-anchor': 'middle', class: 'val' }, `s${j + 1}`));
+    }
+    pts(S).forEach((p, i) => dia(svg, X(p[0]), Y(p[1]), ut, labs[i]));
+    svg.append(el('text', { x: 8, y: 16 }, `x-space, ${st.sqrt === 'chol' ? 'Cholesky L' : 'symmetric root'}`));
+  });
+  $('lToy').innerHTML = swatch('dia', ut, `sigma points (${st.sqrt === 'chol' ? 'Cholesky' : 'symmetric'})`) + `<span><i class="sw dia" style="color:${css('--stage')};outline:1.5px solid ${mut};outline-offset:-1px"></i>${st.sqrt === 'chol' ? 'symmetric' : 'Cholesky'} root, for comparison</span>`
+    + swatch('line', mut, '1σ') + swatch('dash', ut, 'γσ') + `<span class="small">Labels: +i is x̄ + γ s<sub>i</sub>, −i is x̄ − γ s<sub>i</sub>. Both sets have identical mean and covariance.</span>`;
 }
 
 // ------------------------------------------------------------------ time series
@@ -452,7 +506,7 @@ function kernelText() {
     `   SIGMA_POINT_BODIES  = ( ${ids.join(', ')} )`,
     `   SIGMA_POINT_WM      = ( ${Array.from(w.Wm, f).join(',\n                           ')} )`,
     `   SIGMA_POINT_WC      = ( ${Array.from(w.Wc, f).join(',\n                           ')} )`,
-    `   SIGMA_POINT_ALPHA   = ${f(10 ** st.la)}`, `   SIGMA_POINT_BETA    = ${f(st.beta)}`, `   SIGMA_POINT_KAPPA   = ${f(st.kappa)}`,
+    `   SIGMA_POINT_ALPHA   = ${f(10 ** st.la)}`, `   SIGMA_POINT_BETA    = ${f(st.beta)}`, `   SIGMA_POINT_KAPPA   = ${f(st.kappa)}`, `   SIGMA_POINT_SQRT    = '${st.sqrt === 'sym' ? 'SYMMETRIC_CORRELATION' : 'CHOLESKY_LOWER'}'`,
     `   SIGMA_POINT_N       = ${n}`, `   SIGMA_POINT_FRAME   = 'ECLIPJ2000'`, `   SIGMA_POINT_CENTER  = 10`,
     `   SIGMA_POINT_EPOCH   = @${fdate(data.sbdb.epoch)}T00:00:00`, ``, `\\begintext`, ``];
   return lines.join('\n');
@@ -539,6 +593,8 @@ $('equal').onchange = () => { st.equal = $('equal').checked; renderEpoch(); };
 let utTimer = null;
 const utChange = () => { st.la = +$('uA').value; st.beta = +$('uB').value; st.kappa = +$('uK').value; renderWeights(); clearTimeout(utTimer); utTimer = setTimeout(rerunUT, 150); };
 ['uA', 'uB', 'uK'].forEach((id) => $(id).oninput = utChange);
+document.querySelectorAll('input[name=sqrt]').forEach((r) => r.onchange = () => { st.sqrt = r.value; renderToy(); rerunUT(); });
+$('tRho').oninput = () => { st.rho = +$('tRho').value; renderToy(); };
 $('uReset').onclick = () => { $('uA').value = 0; $('uB').value = 2; $('uK').value = 0; utChange(); };
 $('dlSTM').onclick = () => R.stm && download(`${data.key}_stm.csv`, stmCSV());
 $('dlSig').onclick = () => R.ut && download(`${data.key}_sigma_points.csv`, sigmaCSV());

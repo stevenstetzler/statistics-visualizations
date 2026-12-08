@@ -94,6 +94,59 @@ $$\mathcal X_0 = \bar x,\qquad \mathcal X_{i} = \bar x + \big(\sqrt{(n+\lambda)P
 <p>where \((\cdot)_i\) is the \(i\)-th column of a matrix square root, here the Cholesky factor \(L\) with \(LL^{\mathsf T} = P\). Each point carries a weight for the mean and one for the covariance, set by three tuning parameters \(\alpha, \beta, \kappa\):</p>
 $$\lambda = \alpha^2(n+\kappa) - n,\quad W^{(m)}_0 = \frac{\lambda}{n+\lambda},\quad W^{(c)}_0 = W^{(m)}_0 + 1 - \alpha^2 + \beta,\quad W^{(m)}_i = W^{(c)}_i = \frac{1}{2(n+\lambda)}.$$
 <p>After propagating, \(\bar x(t) = \sum_i W^{(m)}_i \mathcal X_i(t)\) and \(P(t) = \sum_i W^{(c)}_i\,[\mathcal X_i(t) - \bar x(t)][\mathcal X_i(t)-\bar x(t)]^{\mathsf T}\). No Jacobian is needed, the result is accurate to roughly second order in the nonlinearity, and it costs \(2n+1\) propagations instead of thousands.</p>
+
+<h3 class="sec">How the points and weights are chosen</h3>
+<p>The construction has three steps. Each one fixes a property of the point set, and the tuning parameters only touch the last one. (Background: <a href="https://en.wikipedia.org/wiki/Unscented_transform">Unscented transform</a> and <a href="https://en.wikipedia.org/wiki/Kalman_filter#Unscented_Kalman_filter">Unscented Kalman filter</a> on Wikipedia; references at the end of this section.)</p>
+
+<p><b>1. Whiten the Gaussian.</b> Take any matrix \(S\) with \(SS^{\mathsf T} = P\). If \(z \sim \mathcal N(0, I)\), then \(x = \bar x + Sz\) has exactly mean \(\bar x\) and covariance \(P\). In \(z\)-space the cloud is round, with unit variance in every direction and no correlations, so the obvious symmetric choice is to put points on the coordinate axes: \(z = 0\) and \(z = \pm\gamma\,e_i\) for \(i = 1\dots n\). Mapping them back gives</p>
+$$\mathcal X_0 = \bar x,\qquad \mathcal X_{\pm i} = \bar x \pm \gamma\, s_i,\qquad \gamma = \sqrt{n+\lambda},$$
+<p>where \(s_i\) is the \(i\)-th column of \(S\). So yes: the points are symmetric about the mean, and their directions come from the shape of the covariance at the epoch. Each column satisfies \(s_i^{\mathsf T}P^{-1}s_i = e_i^{\mathsf T}e_i = 1\), so every \(\bar x \pm s_i\) lies exactly on the 1σ ellipsoid. The points sit on the \(\gamma\)σ ellipsoid, at the ends of \(n\) conjugate diameters (the images of the \(z\)-axes). In a 2-D view of an \(n\)-dimensional set, such as the plots below at the epoch, the projected points fall inside the projected \(\gamma\)σ ellipse, not on it, because each one also has components in the directions you are not looking along.</p>
+
+<div class="card">
+  <h3>Sigma points for a 2-D Gaussian (n = 2, five points)</h3>
+  <div class="opts"><span class="lab">correlation ρ</span><input id="tRho" type="range" min="-0.95" max="0.95" step="0.05" value="0.7"><output id="oRho" class="small"></output>
+    <span class="lab">square root S</span>
+    <label class="chk"><input type="radio" name="sqrt" value="chol" checked> Cholesky \(L\)</label>
+    <label class="chk"><input type="radio" name="sqrt" value="sym"> symmetric</label>
+    <span class="small">(α, κ from the sliders below set γ)</span></div>
+  <div class="two">
+    <div><svg class="chart" id="pZ" role="img" aria-label="Sigma points in whitened coordinates"></svg><p class="small cap">Whitened space \(z = S^{-1}(x-\bar x)\): points on the axes at \(\pm\gamma\). Circles at 1 and \(\gamma\).</p></div>
+    <div><svg class="chart" id="pX" role="img" aria-label="Sigma points in state space"></svg><p class="small cap">State space \(x = \bar x + Sz\): arrows are the columns \(s_1, s_2\). Ellipses at 1σ and \(\gamma\)σ. Hollow markers show the other square root’s points.</p></div>
+  </div>
+  <div class="legend" id="lToy"></div>
+</div>
+
+<p><b>The square root is not unique.</b> If \(SS^{\mathsf T} = P\), so does \(SQ\) for any orthogonal \(Q\). That is a rotation in \(z\)-space, so a different set of conjugate directions. Two common choices:</p>
+<ul>
+<li>The lower <a href="https://en.wikipedia.org/wiki/Cholesky_decomposition">Cholesky factor</a> \(L\) is cheap and numerically stable, and is the usual default. Its first column is \(P_{:,1}/\sqrt{P_{11}}\): the direction you move in when the first state component changes by 1σ and everything correlated with it follows. Each later column adds only what earlier components don’t already explain. The point set therefore depends on how the state is ordered.</li>
+<li>The <a href="https://en.wikipedia.org/wiki/Square_root_of_a_matrix">symmetric square root</a> \(P^{1/2} = V\Lambda^{1/2}V^{\mathsf T}\) does not depend on ordering. Taken literally, it does depend on units, since position in au and velocity in au/day mix in the eigenvectors. The option here uses \(S = D\,R^{1/2}\), with \(D\) the diagonal of σ’s and \(R\) the correlation matrix, which is free of both.</li>
+</ul>
+<p>Both sets reproduce \(\bar x\) and \(P\) exactly. They differ only in which directions they probe, so after a nonlinear map they give slightly different answers. The difference is a measure of the error left in the method. The choice applies to the real orbit too. For 2008 JL3 three years in, switching from Cholesky to the symmetric root roughly halves the cross-track size of the sigma-point 3σ ellipse. Both are “correct” sigma-point answers, so the method itself is out of its depth there.</p>
+
+<p><b>2. Mean weights: make the mean exact.</b> The \(\pm\) pairs cancel in any weighted sum, so \(\sum_i W^{(m)}_i\mathcal X_i = \bar x\) needs only \(\sum_i W^{(m)}_i = 1\). With equal weights \(w\) on the \(2n\) outer points and \(W_0\) on the centre,</p>
+$$W_0 + 2n\,w = 1.$$
+<p>Symmetry also makes every odd moment of the set vanish, including the third (skewness), as for a Gaussian. Pairing the points costs nothing in accuracy (<a href="https://en.wikipedia.org/wiki/Unscented_transform#Sigma_points">Uhlmann’s symmetric set</a>).</p>
+
+<p><b>3. Covariance weights: make the covariance exact.</b> The centre point sits at the mean, so it adds nothing to the covariance of the input set. The outer points give</p>
+$$\sum_{i\ne0} W^{(c)}_i (\pm\gamma s_i)(\pm\gamma s_i)^{\mathsf T} = 2w\gamma^2 \sum_i s_i s_i^{\mathsf T} = 2w\gamma^2\, SS^{\mathsf T} = 2w\gamma^2 P,$$
+<p>so matching \(P\) requires \(w = 1/(2\gamma^2)\). Then the mean condition forces \(W_0^{(m)} = 1 - n/\gamma^2\). Writing \(\gamma^2 = n+\lambda\) gives the formulas above: \(W_i = 1/(2(n+\lambda))\) and \(W^{(m)}_0 = \lambda/(n+\lambda)\). One free number is left, the spread \(\gamma\). The parameters choose it, and \(W^{(c)}_0\), which the input covariance never sees, is free for one more correction.</p>
+
+<p><b>Choosing the spread: κ.</b> The first two moments are fixed for any \(\gamma\), so \(\gamma\) controls the fourth. Along any whitened axis, the set has \(E[z^4] = 2w\gamma^4 = \gamma^2 = n+\lambda\). A Gaussian has \(E[z^4] = 3\). Julier and Uhlmann’s original choice, \(n+\kappa = 3\), matches the Gaussian kurtosis along each axis. For \(n = 6\) that means \(\kappa = -3\), which gives \(W_0 = -1\): negative weights are allowed, but they can make the propagated covariance indefinite.</p>
+<p><b>Keeping it local: α.</b> As \(n\) grows, \(\gamma = \sqrt{n+\kappa}\) pushes the points far out (2.4σ for \(n = 6\), 2.8σ for \(n = 8\)), where a strongly nonlinear map may behave very differently than near the mean. The <i>scaled</i> unscented transform (Julier 2002) multiplies the spread by \(\alpha\): \(\gamma = \alpha\sqrt{n+\kappa}\), so \(\lambda = \alpha^2(n+\kappa) - n\). As \(\alpha \to 0\) the points shrink onto the mean, the transform turns into a central-difference linearization (close to the STM), and \(W_0^{(m)} = 1 - n/\gamma^2\) becomes hugely negative. The common textbook default \(\alpha = 10^{-3}\) is tuned for filters taking small steps, not for a multi-year propagation.</p>
+<p><b>Putting back the fourth moment: β.</b> Shrinking the points also shrinks their fourth moment, which the propagated covariance depends on at the next order. The term \(1 - \alpha^2 + \beta\) on the centre’s covariance weight restores the leading part of it. For a Gaussian prior, \(\beta = 2\) is optimal (Julier 2002; Wan & van der Merwe 2000). The defaults here, \(\alpha = 1, \beta = 2, \kappa = 0\), give \(\gamma = \sqrt n\) and \(W^{(m)}_0 = 0\).</p>
+
+<p><b>Why this beats linearization.</b> Expand the dynamics \(g\) in a Taylor series about the mean and take expectations term by term. The \(k\)-th term involves the \(k\)-th moments of the input. The sigma points reproduce the first and second moments exactly, and every odd moment is zero for both them and a Gaussian. So the propagated mean is right through the third-order term, and the first error is in the fourth-order term, where the set’s \(E[z^4] = n+\lambda\) stands in for the Gaussian’s 3. This is the “third-order accuracy for Gaussian inputs” of Wan & van der Merwe (2000). The propagated covariance is right to second order (Julier & Uhlmann 1997). The STM keeps only the first-order term. Its covariance is the first-order one, and its mean is simply the nominal trajectory, with no curvature shift at all. On the 2008 JL3 banana, that is the gap between ✛ and ○.</p>
+
+<p class="small"><b>Conventions vary.</b> Wikipedia’s Kalman-filter article writes the spread as \(\alpha\sqrt{\kappa}\), with its \(\kappa\) equal to \(n+\kappa\) here. Some papers put the \(\gamma\) inside the square root, \(\sqrt{(n+\lambda)P}\), as in the first equation of this section. Check which form a library uses before copying its defaults.</p>
+
+<p class="small"><b>References.</b>
+S. J. Julier & J. K. Uhlmann (1997), “A New Extension of the Kalman Filter to Nonlinear Systems,” <i>Proc. SPIE</i> 3068, <a href="https://doi.org/10.1117/12.280797">doi:10.1117/12.280797</a> ·
+E. A. Wan & R. van der Merwe (2000), “The Unscented Kalman Filter for Nonlinear Estimation,” <i>IEEE AS-SPCC</i>, <a href="https://doi.org/10.1109/ASSPCC.2000.882463">doi:10.1109/ASSPCC.2000.882463</a> ·
+S. J. Julier (2002), “The Scaled Unscented Transformation,” <i>Proc. American Control Conference</i>, <a href="https://doi.org/10.1109/ACC.2002.1025369">doi:10.1109/ACC.2002.1025369</a> ·
+S. J. Julier & J. K. Uhlmann (2004), “Unscented Filtering and Nonlinear Estimation,” <i>Proc. IEEE</i> 92(3), 401–422, <a href="https://doi.org/10.1109/JPROC.2003.823141">doi:10.1109/JPROC.2003.823141</a> ·
+H. M. T. Menegaz et al. (2015), “A Systematization of the Unscented Kalman Filter Theory,” <i>IEEE Trans. Automatic Control</i> 60(10), a survey of the many sigma-point variants, <a href="https://doi.org/10.1109/TAC.2015.2404511">doi:10.1109/TAC.2015.2404511</a>.</p>
+
+<h3 class="sec">On the real orbit</h3>
 <div class="card">
   <h3>Sigma points and their covariance on top of the Monte Carlo cloud</h3>
   <div class="opts">
@@ -107,7 +160,7 @@ $$\lambda = \alpha^2(n+\kappa) - n,\quad W^{(m)}_0 = \frac{\lambda}{n+\lambda},\
   <svg class="chart" id="pUT" role="img" aria-label="Monte Carlo cloud with the propagated sigma points and the unscented covariance" style="margin-top:8px"></svg>
   <div class="legend" id="lUT"></div>
 </div>
-<div class="callout"><p><b>Tuning.</b> \(\sqrt{n+\lambda}\) is how many σ from the mean the points sit. With \(\alpha = 1, \kappa = 0\) that is \(\sqrt n\) (2.4σ for \(n=6\)), and the points probe the curvature over the region that matters. Small \(\alpha\) (the common textbook default of \(10^{-3}\)) pulls them in close to the mean. They then see almost no curvature, so the result approaches the STM, and \(W_0\) becomes hugely negative. \(\beta = 2\) is optimal for Gaussian priors. Negative \(\kappa\) can make \(W^{(c)}_0\) negative and the covariance indefinite.</p></div>
+
 
 <h2><span class="n">5</span>Head to head</h2>
 <p>Two summaries over the whole arc. First, the 1σ position uncertainty from each method, with Horizons’ values as dots. Second, a coverage test: the fraction of Monte Carlo samples that fall inside each method’s 3σ position ellipsoid. For a Gaussian that is correct, the fraction is 99.73%. A method that matches the size of the cloud but misplaces its centre or shape fails this test.</p>

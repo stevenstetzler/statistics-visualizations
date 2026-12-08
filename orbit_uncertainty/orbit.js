@@ -305,9 +305,49 @@ export function utWeights(n, alpha, beta, kappa) {
   Wm[0] = lam / c; Wc[0] = lam / c + (1 - alpha * alpha + beta);
   return { lam, c, Wm, Wc, gamma: Math.sqrt(c) };
 }
-// sigma points as a flat (2n+1) x n array: mean, mean + gamma L_i, mean - gamma L_i
-export function sigmaPoints(x, P, w) {
-  const n = x.length, L = cholesky(P), S = new Float64Array((2 * n + 1) * n);
+// Matrix square roots S with S S^T = P.  Any such S gives sigma points
+// with exactly the right mean and covariance; they differ in the
+// directions the points probe.
+//   'chol': lower Cholesky factor L. Column 1 lies along state component 1
+//           (and whatever correlates with it), column 2 along what is left
+//           of component 2, and so on; depends on the ordering of the state.
+//   'sym' : symmetric root of the correlation matrix, rescaled:
+//           S = D R^(1/2) with D = diag(sigma), R = D^-1 P D^-1.  Does not
+//           depend on the ordering, and (unlike P^(1/2) itself) not on the
+//           units of each component either.
+export function matrixSqrt(P, kind = 'chol') {
+  if (kind !== 'sym') return cholesky(P);
+  const n = P.length, d = P.map((r, i) => Math.sqrt(r[i]));
+  const Rm = P.map((r, i) => r.map((v, j) => v / (d[i] * d[j])));
+  const { values, vectors: V } = symEigen(Rm);
+  const S = zeros(n, n);
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    let t = 0; for (let k = 0; k < n; k++) t += V[i][k] * Math.sqrt(Math.max(values[k], 0)) * V[j][k];
+    S[i][j] = d[i] * t;
+  }
+  return S;
+}
+// eigen-decomposition of a small symmetric matrix (cyclic Jacobi)
+export function symEigen(A0) {
+  const n = A0.length, A = A0.map((r) => r.slice()), V = zeros(n, n);
+  for (let i = 0; i < n; i++) V[i][i] = 1;
+  for (let sweep = 0; sweep < 100; sweep++) {
+    let off = 0; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) off += A[i][j] * A[i][j];
+    if (off < 1e-30) break;
+    for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) {
+      if (Math.abs(A[p][q]) < 1e-300) continue;
+      const th = (A[q][q] - A[p][p]) / (2 * A[p][q]), t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1));
+      const c = 1 / Math.sqrt(t * t + 1), sn = t * c;
+      for (let k = 0; k < n; k++) { const a = A[k][p], b = A[k][q]; A[k][p] = c * a - sn * b; A[k][q] = sn * a + c * b; }
+      for (let k = 0; k < n; k++) { const a = A[p][k], b = A[q][k]; A[p][k] = c * a - sn * b; A[q][k] = sn * a + c * b; }
+      for (let k = 0; k < n; k++) { const a = V[k][p], b = V[k][q]; V[k][p] = c * a - sn * b; V[k][q] = sn * a + c * b; }
+    }
+  }
+  return { values: A.map((r, i) => r[i]), vectors: V };
+}
+// sigma points as a flat (2n+1) x n array: mean, mean + gamma S_i, mean - gamma S_i
+export function sigmaPoints(x, P, w, kind = 'chol') {
+  const n = x.length, L = matrixSqrt(P, kind), S = new Float64Array((2 * n + 1) * n);
   for (let i = 0; i < n; i++) S[i] = x[i];
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     S[(1 + j) * n + i] = x[i] + w.gamma * L[i][j];
