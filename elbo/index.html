@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Evidence Lower Bound (ELBO)</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../dof/vendor/katex/katex.min.css">
+<script defer src="../dof/vendor/katex/katex.min.js"></script>
+<script defer src="../dof/vendor/katex/auto-render.min.js"></script>
+</head>
+<body>
+<aside class="disclaimer" role="note">These are experimental learning materials generated with Claude code or another AI model. They are what I tried to get AI to teach me about, using a visualization to prove a point.</aside>
+<main>
+<nav class="top"><a href="../index.html">← Statistics visualizations</a></nav>
+<h1 class="title">The Evidence Lower Bound (ELBO)</h1>
+<p class="lead">Variational inference replaces “compute the posterior” with “find the closest member of a simple family of distributions.” The ELBO is the quantity you can actually compute that tells you how close you are. Everything here is one-dimensional, so every integral is done exactly on a grid and you can check each identity by eye.</p>
+
+<h2>The setup</h2>
+<p>You have data \(x\) and a latent variable \(z\). Bayes’ rule gives the posterior
+$$p(z\mid x)=\frac{p(x,z)}{p(x)},\qquad p(x)=\int p(x,z)\,dz .$$
+The numerator is easy: you can evaluate it at any \(z\). The denominator, the <b>evidence</b> \(p(x)\), is an integral over all \(z\) and is usually intractable. So you pick a family \(\mathcal Q\) of simple distributions \(q_\phi(z)\) and look for the member closest to the posterior:
+$$\phi^\star=\arg\min_\phi\ \mathrm{KL}\big(q_\phi(z)\,\big\|\,p(z\mid x)\big).$$
+That KL contains \(p(x)\), which is exactly what we can’t compute. But expanding it,
+$$\mathrm{KL}\big(q\,\|\,p(z\mid x)\big)=\mathbb E_q[\log q(z)]-\mathbb E_q[\log p(x,z)]+\log p(x),$$
+and \(\log p(x)\) does not depend on \(q\). Rearranging gives the central identity:
+$$\underbrace{\log p(x)}_{\text{fixed}}\;=\;\underbrace{\mathbb E_q[\log p(x,z)]+H[q]}_{\mathrm{ELBO}(q)}\;+\;\mathrm{KL}\big(q\,\|\,p(z\mid x)\big).$$
+Because the KL is \(\ge 0\), the ELBO is a <em>lower bound</em> on \(\log p(x)\). Because the left side is fixed, <b>raising the ELBO lowers the KL by exactly the same amount</b>, and the ELBO only needs \(p(x,z)\).</p>
+
+<div id="global" role="group" aria-label="Target controls">
+  <div class="ctl" style="grid-column:1/-1"><b>target posterior</b><select id="gT"></select><span></span></div>
+  <p class="tgt-note" id="tNote" style="grid-column:1/-1;margin:0"></p>
+</div>
+
+<h2><span class="n">1</span>Pick a \(q\), measure the gap</h2>
+<p>Take the family of Gaussians, \(q=\mathcal N(\mu,\sigma^2)\). Drag \(\mu\) and \(\sigma\), or press <b>Optimize</b> to let gradient ascent on the ELBO do it. The dotted curve is \(p(x,z)\), the only thing the algorithm can evaluate. The shaded curve is the posterior it is trying to reach, which is the dotted curve divided by \(p(x)\).</p>
+<div class="card">
+  <div class="row">
+    <div>
+      <svg class="chart" id="c1" role="img" aria-label="Target posterior, unnormalised joint, and Gaussian q"></svg>
+      <div class="legend" id="l1"></div>
+      <div id="global2" style="display:grid;gap:6px 22px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-top:10px">
+        <div class="ctl"><b>μ</b><input id="sMu" type="range" min="-5" max="5" step="0.01" value="0.8"><output id="oMu"></output></div>
+        <div class="ctl"><b>σ</b><input id="sSg" type="range" min="0.1" max="4" step="0.01" value="1"><output id="oSg"></output></div>
+      </div>
+      <div class="opts">
+        <button id="bOpt" class="primary">▶ Optimize</button>
+        <button id="bReset">Reset</button>
+        <label class="chk"><input type="checkbox" id="cMC"> estimate with samples</label>
+        <span id="mcCtl" hidden><label class="chk">S = <input id="sS" type="range" min="1" max="200" step="1" value="10" style="width:110px"> <output id="oS"></output></label> <button id="bRes">Resample</button></span>
+      </div>
+    </div>
+    <div>
+      <table class="est" id="tab1" aria-label="ELBO bookkeeping"></table>
+      <svg class="chart" id="bound" style="margin-top:12px" role="img" aria-label="ELBO below log evidence"></svg>
+      <div class="hint" style="margin-top:6px">The bar is the number line of ELBO values. It can approach \(\log p(x)\) from below but never cross it.</div>
+    </div>
+  </div>
+  <h3 style="margin-top:14px">ELBO during optimization</h3>
+  <svg class="chart" id="trace" role="img" aria-label="ELBO versus step"></svg>
+</div>
+<div class="callout" id="co1"></div>
+
+<div id="mcNote" class="callout" hidden><p><b>Where the samples come from.</b> The table normally uses exact integrals. With “estimate with samples” on, the page also computes the version real implementations use: draw \(\varepsilon_s\sim\mathcal N(0,1)\), set \(z_s=\mu+\sigma\varepsilon_s\), and average
+$$\widehat{\mathrm{ELBO}}=\frac1S\sum_{s}\big[\log p(x,z_s)-\log q(z_s)\big].$$
+It is unbiased but noisy, and the noise shrinks like \(1/\sqrt S\). Writing \(z\) as a function of \((\mu,\sigma)\) and a fixed \(\varepsilon\) is the <em>reparameterization trick</em>: it lets gradients flow to \(\mu\) and \(\sigma\) through the samples. Press Resample a few times with a small \(S\) to see how much the estimate scatters around the exact value.</p></div>
+
+<h2><span class="n">2</span>Fit versus entropy</h2>
+<p>The ELBO has two terms, and they pull in opposite directions. The <b>fit</b> term \(\mathbb E_q[\log p(x,z)]\) rewards putting \(q\) where the joint is large; alone, it would shrink \(q\) to a spike at the highest point. The <b>entropy</b> \(H[q]\) rewards spreading \(q\) out; alone, it would make \(q\) infinitely wide. The best \(\sigma\) is the compromise. This is the same plot with \(\mu\) held at the value above and only \(\sigma\) varied.</p>
+<div class="card">
+  <h3 style="text-transform:none;letter-spacing:0;font-size:13px">ELBO and its two parts as a function of σ (μ held fixed)</h3>
+  <svg class="chart" id="slice" role="img" aria-label="Fit, entropy and ELBO versus sigma"></svg>
+  <div class="legend" id="l2"></div>
+</div>
+<div class="callout"><p>Move \(\mu\) in section 1 and watch the dashed marker. The ELBO peaks where the gain in fit from narrowing balances the loss of entropy. For a Gaussian target that happens exactly at the target’s own width.</p></div>
+
+<h2><span class="n">3</span>The ELBO landscape</h2>
+<p>Instead of a slice, look at the ELBO for every \((\mu,\sigma)\) at once. Brighter is higher. <b>Click anywhere</b> to place \(q\) there, then press Optimize in section 1 to watch the path that gradient ascent takes. With the bimodal target there are several peaks: which one you land on depends on where you start.</p>
+<div class="card">
+  <h3 style="text-transform:none;letter-spacing:0;font-size:13px">ELBO over (μ, σ)</h3>
+  <canvas class="heat" id="heat" width="800" height="400" aria-label="ELBO heat map; click to set mu and sigma"></canvas>
+  <div class="legend" id="l3"></div>
+</div>
+<div class="callout"><p>The objective is generally <b>not</b> convex. On the bimodal target, start with a narrow \(q\) on the left half and you converge to the left mode, on the right half and you reach the right mode. Start with a very wide \(q\) at the centre and you reach a worse optimum between the two modes, where the gap is more than twice as large. Variational inference finds <em>a</em> local optimum, so the starting point matters.</p></div>
+
+<h2><span class="n">4</span>Which direction of KL?</h2>
+<p>Everything so far minimized \(\mathrm{KL}(q\,\|\,p)\), the “reverse” KL. The ELBO is tied to this direction: it is the one that only needs \(p(x,z)\) rather than samples from \(p\). The other direction, \(\mathrm{KL}(p\,\|\,q)\), behaves differently. Reverse KL punishes \(q\) for putting mass where \(p\) has none, so it hugs one mode and tends to be too narrow. Forward KL punishes \(q\) for missing any region where \(p\) has mass, so it spreads out to cover everything. For a Gaussian \(q\) the forward-KL optimum is simply moment matching: \(\mu=\mathbb E_p[z]\), \(\sigma^2=\mathrm{Var}_p[z]\).</p>
+<div class="card">
+  <h3>Best Gaussian under each direction of KL</h3>
+  <svg class="chart" id="dir" role="img" aria-label="Best Gaussian under reverse and forward KL"></svg>
+  <div class="legend" id="l4"></div>
+  <table class="est" id="tab4" aria-label="Reverse versus forward KL fits"></table>
+</div>
+<div class="callout"><p>Try the bimodal target. Reverse KL (the ELBO) picks one mode and ignores the other. Forward KL sits in the valley between them with a huge width. Neither is “wrong”: they answer different questions. Reverse KL gives you a distribution that looks like part of the posterior; forward KL gives you a distribution that covers all of it.</p></div>
+
+<h2><span class="n">5</span>A richer family closes the gap</h2>
+<p>The gap you can reach is set by the family, not by the optimizer. Replace the single Gaussian by a mixture of \(K\) Gaussians (means, widths and weights all free) and optimize the same ELBO.</p>
+<div class="card">
+  <div class="opts"><span class="lab">components K</span>
+    <select id="selK"><option>1</option><option>2</option><option selected>3</option><option>4</option></select>
+    <button id="bOptK" class="primary">▶ Optimize mixture</button>
+    <span class="hint" id="kInfo"></span></div>
+  <svg class="chart" id="mix" role="img" aria-label="Mixture q versus target"></svg>
+  <div class="legend" id="l5"></div>
+  <table class="est" id="tab5" aria-label="Gap by number of components"></table>
+</div>
+<div class="callout"><p>Each time you finish an optimization its final gap is recorded in the table, so you can compare \(K=1,2,3,4\) on the same target. For bimodal and skewed targets the gap collapses quickly once \(K\) is large enough; for the nearly Gaussian target a single Gaussian already reaches zero. In deep-learning practice the same idea reappears as normalizing flows, richer posteriors in VAEs, and so on: make \(\mathcal Q\) flexible enough that the leftover gap doesn’t matter.</p></div>
+
+<h2>Summary</h2>
+<ul>
+<li>Your intuition is right: choose a family, then find the member closest to the posterior, in the sense of \(\mathrm{KL}(q\,\|\,p(z\mid x))\).</li>
+<li>That KL contains the intractable \(\log p(x)\), but \(\log p(x)=\mathrm{ELBO}+\mathrm{KL}\), so maximizing the ELBO is the same problem and uses only \(p(x,z)\).</li>
+<li>The ELBO balances <em>fit</em> (sit where the joint is large) against <em>entropy</em> (stay spread out).</li>
+<li>At the optimum, the leftover gap is the best the family can do. A bigger family shrinks it.</li>
+<li>The direction of the KL matters: the ELBO’s direction is mode-seeking, and the landscape can have several local optima.</li>
+</ul>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
