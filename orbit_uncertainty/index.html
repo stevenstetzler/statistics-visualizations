@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Propagating Orbit Uncertainty: STM vs Sigma Points</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../dof/vendor/katex/katex.min.css">
+<script defer src="../dof/vendor/katex/katex.min.js"></script>
+<script defer src="../dof/vendor/katex/auto-render.min.js"></script>
+</head>
+<body>
+<aside class="disclaimer" role="note">These are experimental learning materials generated with Claude code or another AI model. They are what I tried to get AI to teach me about, using a visualization to prove a point.</aside>
+<main>
+<nav class="top"><a href="../index.html">← Statistics visualizations</a></nav>
+<h1 class="title">Pushing Orbit Uncertainty Through Time: the STM and Sigma Points</h1>
+<p class="lead">An orbit determination gives a best-fit state and a covariance: a Gaussian cloud of states consistent with the observations. To know where the object might be years later, you have to push that cloud through nonlinear dynamics. The <b>state transition matrix</b> (STM) and <b>sigma points</b> (the unscented transform) both avoid running a full Monte Carlo. This page runs both, and a Monte Carlo for reference, on real orbit solutions and covariances from JPL.</p>
+
+<div class="callout"><p><b>Sources.</b> Each object’s orbit solution and covariance come from the <a href="https://ssd-api.jpl.nasa.gov/doc/sbdb.html">JPL Small-Body Database (SBDB) API</a>. Positions of the planets and Moon, and the object’s propagated 1σ uncertainties used as reference, come from <a href="https://ssd.jpl.nasa.gov/horizons/">JPL Horizons</a>. Everything else is integrated live in your browser: an n-body model with the Sun, eight planets, the Moon, solar relativity and the solution’s Yarkovsky terms.</p></div>
+
+<div id="global" role="group" aria-label="Scenario controls">
+  <div class="ctl"><b>object</b><select id="gObj">
+    <option value="apophis">99942 Apophis</option>
+    <option value="2024yr4">2024 YR4</option>
+    <option value="2008jl3">2008 JL3</option></select><span></span></div>
+  <div class="ctl"><b>initial σ ×</b><select id="gScale">
+    <option value="1" selected>1 (as published)</option><option value="10">10</option><option value="100">100</option>
+    <option value="1000">1,000</option><option value="10000">10,000</option><option value="100000">100,000</option></select><span></span></div>
+  <div class="ctl"><b>Monte Carlo N</b><select id="gN"><option>200</option><option selected>500</option><option>1000</option><option>2000</option></select><span id="gStatus" class="small"></span></div>
+  <div class="ctl wide"><b>epoch</b><input id="gK" type="range" min="0" max="240" step="1" value="0"><output id="oK"></output></div>
+  <div class="opts"><button id="gPlay" aria-label="Play">▶ play</button>
+    <span class="lab">jump to</span><span id="gJumps"></span>
+    <label class="chk" id="gParamsWrap"><input type="checkbox" id="gParams" checked> Yarkovsky A1, A2 in the state</label></div>
+</div>
+<p class="small">Try these: <a href="#" data-preset="apophis,1,0">Apophis as published</a> · <a href="#" data-preset="apophis,1000,1">Apophis with σ × 1,000, through the 2029 flyby</a> · <a href="#" data-preset="2024yr4,1,1">2024 YR4 after the 2032 lunar flyby</a> · <a href="#" data-preset="2008jl3,1,150">2008 JL3, a 7-day arc, three years on</a></p>
+
+<h2><span class="n">1</span>The starting point: an orbit solution with a covariance</h2>
+<p>SBDB publishes each orbit as six osculating heliocentric elements: eccentricity \(e\), perihelion distance \(q\), time of perihelion \(t_p\), node \(\Omega\), argument of perihelion \(\omega\) and inclination \(i\). Some solutions also estimate non-gravitational parameters (for Apophis, the Yarkovsky accelerations \(A_1\) and \(A_2\)). The covariance of those parameters, \(P_{\rm el}\), is the uncertainty of the least-squares fit at the solution epoch.</p>
+<p>The methods below work in Cartesian position and velocity \(x = (\mathbf r, \mathbf v)\), ecliptic J2000, so the covariance is mapped once through the Jacobian of the element-to-state conversion: \(P_0 = J P_{\rm el} J^{\mathsf T}\) with \(J = \partial x/\partial(\text{elements})\). This mapping is itself linear, and exact only for infinitesimal uncertainty.</p>
+<div class="card">
+  <h3 id="objTitle">Orbit solution</h3>
+  <p class="small" id="objMeta" style="margin:0 0 8px"></p>
+  <div class="two">
+    <div id="elTable"></div>
+    <div><div class="small" style="margin-bottom:4px">Correlation matrix of the solution, \(\rho_{ij} = P_{ij}/\sigma_i\sigma_j\)</div><div id="corrTable"></div></div>
+  </div>
+  <div id="cartTable" style="margin-top:10px"></div>
+</div>
+
+<h2><span class="n">2</span>The reference: brute-force Monte Carlo</h2>
+<p>The direct approach: draw \(N\) states from \(\mathcal N(\bar x_0, P_0)\), integrate every one through the full dynamics, and look at the cloud. It needs no approximation beyond the force model and the finite sample, but it costs \(N\) integrations. Here the \(N\) samples share one adaptive step size, so the browser can do a few hundred in seconds. A real survey needs thousands of objects, many times over, which is why the cheaper methods exist.</p>
+<div class="card">
+  <h3>The Monte Carlo cloud</h3>
+  <div class="mcgrid">
+    <div><svg class="chart" id="pOrbit" role="img" aria-label="Top-down view of the orbit and the Monte Carlo cloud"></svg>
+      <p class="small cap">Seen from ecliptic north (au). Grey: Earth’s orbit; the dot is Earth at the selected epoch.</p></div>
+    <div><svg class="chart" id="pMC" role="img" aria-label="Monte Carlo cloud in the along-track and cross-track frame"></svg>
+      <p class="small cap" id="capMC"></p></div>
+  </div>
+  <div class="opts"><span class="lab">view plane</span>
+    <label class="chk"><input type="radio" name="plane" value="AC" checked> along-track / cross-track</label>
+    <label class="chk"><input type="radio" name="plane" value="AN"> along-track / normal</label>
+    <label class="chk"><input type="radio" name="plane" value="CN"> cross-track / normal</label>
+    <label class="chk"><input type="checkbox" id="equal"> equal axis scales</label></div>
+  <div class="legend" id="lMC"></div>
+</div>
+<p>The right-hand panel uses the frame Horizons reports uncertainties in: <b>A</b> along the velocity, <b>N</b> normal to the orbit plane, and <b>C</b> = N × A, in the plane and pointing roughly sunward. Offsets are measured from the nominal trajectory, in km. Uncertainty almost always grows fastest along-track. A slightly different orbital period accumulates into a slightly different position along the orbit, and the error grows linearly with time.</p>
+
+<h2><span class="n">3</span>The state transition matrix</h2>
+<p>The STM \(\Phi(t, t_0)\) is the \(n\times n\) matrix of partial derivatives of the state at time \(t\) with respect to the initial state:</p>
+$$\Phi(t,t_0) = \frac{\partial x(t)}{\partial x(t_0)}.$$
+<p>You get it by integrating the <b>variational equations</b> alongside the trajectory,</p>
+$$\dot\Phi = A(t)\,\Phi,\qquad \Phi(t_0,t_0) = I,\qquad A = \frac{\partial f}{\partial x} = \begin{pmatrix} 0 & I & 0\\ \partial\ddot{\mathbf r}/\partial\mathbf r & 0 & \partial\ddot{\mathbf r}/\partial \mathbf p\\ 0&0&0\end{pmatrix},$$
+<p>where \(f\) is the equation of motion, \(\partial\ddot{\mathbf r}/\partial\mathbf r = \sum_j \mu_j\,(3\hat{\mathbf d}_j\hat{\mathbf d}_j^{\mathsf T} - I)/d_j^3\) is the gravity-gradient tensor of the Sun and each planet, and \(\mathbf p\) are any estimated parameters such as \(A_1, A_2\). Covariance then propagates as</p>
+$$P(t) = \Phi\, P_0\, \Phi^{\mathsf T}.$$
+<ul>
+<li>It is <b>cheap</b>: one integration of \(n + n^2\) equations (42 for a 6-state) gives \(\Phi\) at every epoch, and the position–velocity correlations come along for free.</li>
+<li>It is <b>linear</b>. The covariance stays a Gaussian ellipsoid centred on the nominal orbit. That is right for short arcs and well-determined orbits. It degrades over long arcs, near close flybys, or when the initial uncertainty is large, because the true distribution curves into a banana, usually along-track, and a Gaussian no longer describes it.</li>
+</ul>
+<div class="card">
+  <h3>STM covariance on top of the Monte Carlo cloud</h3>
+  <svg class="chart" id="pSTM" role="img" aria-label="Monte Carlo cloud with the STM covariance ellipses"></svg>
+  <div class="legend" id="lSTM"></div>
+  <div class="two" style="margin-top:10px">
+    <div><div class="small" style="margin-bottom:4px" id="phiCap">\(\Phi(t,t_0)\) at the selected epoch</div><div id="phiTable"></div></div>
+    <div><div class="small" style="margin-bottom:4px">1σ position uncertainty at the selected epoch (km)</div><div id="hzTable"></div><p class="small" id="hzNote"></p></div>
+  </div>
+</div>
+<div class="callout"><p><b>Horizons as the reference for the linear part.</b> Horizons reports 1σ uncertainties by mapping the same SBDB covariance through its own variational equations, which is what the STM does. Matching its numbers checks the covariance conversion and the force model. It does not show that the uncertainty is still Gaussian. <span id="hzAgree"></span></p></div>
+
+<h2><span class="n">4</span>Sigma points: the unscented transform</h2>
+<p>Instead of linearizing the dynamics, pick a small deterministic set of states that has exactly the mean \(\bar x\) and covariance \(P\). Propagate each one through the full nonlinear dynamics, then compute the new mean and covariance from where they land. For an \(n\)-dimensional state there are \(2n+1\) <b>sigma points</b>, 13 for a 6-state:</p>
+$$\mathcal X_0 = \bar x,\qquad \mathcal X_{i} = \bar x + \big(\sqrt{(n+\lambda)P}\,\big)_i,\qquad \mathcal X_{n+i} = \bar x - \big(\sqrt{(n+\lambda)P}\,\big)_i,\quad i = 1\dots n,$$
+<p>where \((\cdot)_i\) is the \(i\)-th column of a matrix square root, here the Cholesky factor \(L\) with \(LL^{\mathsf T} = P\). Each point carries a weight for the mean and one for the covariance, set by three tuning parameters \(\alpha, \beta, \kappa\):</p>
+$$\lambda = \alpha^2(n+\kappa) - n,\quad W^{(m)}_0 = \frac{\lambda}{n+\lambda},\quad W^{(c)}_0 = W^{(m)}_0 + 1 - \alpha^2 + \beta,\quad W^{(m)}_i = W^{(c)}_i = \frac{1}{2(n+\lambda)}.$$
+<p>After propagating, \(\bar x(t) = \sum_i W^{(m)}_i \mathcal X_i(t)\) and \(P(t) = \sum_i W^{(c)}_i\,[\mathcal X_i(t) - \bar x(t)][\mathcal X_i(t)-\bar x(t)]^{\mathsf T}\). No Jacobian is needed, the result is accurate to roughly second order in the nonlinearity, and it costs \(2n+1\) propagations instead of thousands.</p>
+<div class="card">
+  <h3>Sigma points and their covariance on top of the Monte Carlo cloud</h3>
+  <div class="opts">
+    <span class="lab">α</span><input id="uA" type="range" min="-3" max="0" step="0.05" value="0"><output id="oA" class="small"></output>
+    <span class="lab">β</span><input id="uB" type="range" min="0" max="4" step="0.1" value="2"><output id="oB" class="small"></output>
+    <span class="lab">κ</span><input id="uK" type="range" min="-5.5" max="6" step="0.5" value="0"><output id="oKap" class="small"></output>
+    <button id="uReset">defaults</button>
+  </div>
+  <div id="wTable"></div>
+  <p class="small cap" id="wNote"></p>
+  <svg class="chart" id="pUT" role="img" aria-label="Monte Carlo cloud with the propagated sigma points and the unscented covariance" style="margin-top:8px"></svg>
+  <div class="legend" id="lUT"></div>
+</div>
+<div class="callout"><p><b>Tuning.</b> \(\sqrt{n+\lambda}\) is how many σ from the mean the points sit. With \(\alpha = 1, \kappa = 0\) that is \(\sqrt n\) (2.4σ for \(n=6\)), and the points probe the curvature over the region that matters. Small \(\alpha\) (the common textbook default of \(10^{-3}\)) pulls them in close to the mean. They then see almost no curvature, so the result approaches the STM, and \(W_0\) becomes hugely negative. \(\beta = 2\) is optimal for Gaussian priors. Negative \(\kappa\) can make \(W^{(c)}_0\) negative and the covariance indefinite.</p></div>
+
+<h2><span class="n">5</span>Head to head</h2>
+<p>Two summaries over the whole arc. First, the 1σ position uncertainty from each method, with Horizons’ values as dots. Second, a coverage test: the fraction of Monte Carlo samples that fall inside each method’s 3σ position ellipsoid. For a Gaussian that is correct, the fraction is 99.73%. A method that matches the size of the cloud but misplaces its centre or shape fails this test.</p>
+<div class="card">
+  <div class="opts"><span class="lab">component</span>
+    <label class="chk"><input type="radio" name="comp" value="0" checked> along-track A</label>
+    <label class="chk"><input type="radio" name="comp" value="1"> cross-track C</label>
+    <label class="chk"><input type="radio" name="comp" value="2"> normal N</label></div>
+  <div class="two">
+    <div><h3 class="sub">1σ position uncertainty (km, log scale)</h3><svg class="chart" id="pSig" role="img" aria-label="1-sigma uncertainty versus time"></svg></div>
+    <div><h3 class="sub">Monte Carlo samples inside the 3σ ellipsoid</h3><svg class="chart" id="pCov" role="img" aria-label="3-sigma coverage versus time"></svg></div>
+  </div>
+  <div class="legend" id="lSum"></div>
+  <div id="sumTable"></div>
+</div>
+<table class="est cmp">
+<thead><tr><th></th><th>STM</th><th>Sigma points</th><th>Monte Carlo</th></tr></thead>
+<tbody>
+<tr><td>Propagations</td><td>1 (plus \(n^2\) variational equations)</td><td>\(2n+1\)</td><td>\(N\) (hundreds to thousands)</td></tr>
+<tr><td>Nonlinearity</td><td>Linear only</td><td>~2nd order</td><td>Exact (to sampling noise)</td></tr>
+<tr><td>Needs a Jacobian</td><td>Yes</td><td>No</td><td>No</td></tr>
+<tr><td>Output</td><td>\(\Phi\) at each epoch</td><td>Propagated states at each epoch</td><td>Propagated states at each epoch</td></tr>
+<tr><td>Describes</td><td>A Gaussian about the nominal</td><td>A Gaussian with a shifted mean</td><td>Any shape</td></tr>
+</tbody></table>
+<ul id="takeaways">
+<li><b>Apophis as published:</b> all three agree until the 2029 flyby, which stretches the along-track uncertainty about 10,000-fold, from about 1 km to about 9,000 km. Afterwards the STM still gets the size right, but its ellipsoid holds only about 85% of the samples. Sigma points stay near 99%.</li>
+<li><b>Apophis with σ × 1,000:</b> before the flyby the STM is fine. Samples spread over thousands of km pass Earth at different distances and are bent by different amounts. By 2031 the cloud is a 50-million-km arc, and the STM ellipsoid holds a couple of percent of it.</li>
+<li><b>2024 YR4:</b> essentially linear for eight years, until the December 2032 lunar flyby drops the STM’s coverage to about 75%.</li>
+<li><b>2008 JL3:</b> 7 days of data leave the orbital period loose. Within three years the cloud is a parabola tens of millions of km long. The STM ellipse is a thin line through its vertex. The sigma points place the mean correctly, inside the curve and off the cloud, and size the covariance correctly, but their ellipse is mostly empty space. Neither is a usable description of where the object is.</li>
+</ul>
+
+<h2><span class="n">6</span>Packaging uncertainty in SPK files</h2>
+<p>An SPK file stores a trajectory and nothing about its uncertainty. Both methods fit a “ship a few SPKs plus a small amount of metadata” design.</p>
+<div class="two">
+<div class="card" style="margin:0">
+  <h3>STM approach</h3>
+  <p>Ship the nominal SPK, \(P_0\), and a table of \(\Phi(t_i, t_0)\). The consumer computes \(P(t_i) = \Phi(t_i,t_0)\,P_0\,\Phi(t_i,t_0)^{\mathsf T}\) at any tabulated epoch.</p>
+  <ul class="small">
+    <li>\(n^2\) numbers per epoch (36, or 64 with \(A_1, A_2\)), compact.</li>
+    <li>Interpolating \(\Phi\) between epochs is not safe near flybys. Tabulate densely there, or chain \(\Phi(t_{i+1},t_i)\).</li>
+    <li>Inherits every limit of linearization above.</li>
+  </ul>
+  <button id="dlSTM">download Φ table (CSV)</button>
+</div>
+<div class="card" style="margin:0">
+  <h3>Sigma-point approach</h3>
+  <p>Ship \(2n+1\) SPKs, or one SPK with \(2n+1\) bodies. SPK segments are keyed by body ID, so each sigma point can have its own NAIF ID in a single file. The consumer recombines the states with the weights.</p>
+  <ul class="small">
+    <li>The weights, \(\alpha,\beta,\kappa\), the frame and the centre must travel with the file, e.g. in a text kernel (below).</li>
+    <li>Recover the mean as \(\sum W^{(m)}_i\mathcal X_i\). Using point 0 alone gives the nominal, not the mean.</li>
+    <li>Gets the nonlinear shift and stretch right to ~2nd order, at \(2n+1\) times the storage.</li>
+  </ul>
+  <button id="dlSig">download sigma-point states (CSV, km, km/s)</button> <button id="dlTK">download text kernel</button>
+</div>
+</div>
+<div class="card"><h3>Text kernel for the current sigma points</h3><pre id="tkPreview"></pre></div>
+<p class="small">The NAIF IDs are placeholders chosen from an unused range. Any IDs that don’t collide with real bodies work. To build the SPK, feed each sigma point’s rows of the CSV to <code>mkspk</code> (input type <code>STATES</code>, frame <code>ECLIPJ2000</code>, centre 10) with its own <code>OBJECT_ID</code>, then merge the outputs. Or write all segments with one SPICE toolkit call per body.</p>
+
+<h2><span class="n">7</span>When neither is enough</h2>
+<p>For a long arc where the distribution is clearly non-Gaussian, as with 2008 JL3 or a large uncertainty carried through a close approach, neither a single ellipsoid nor \(2n+1\) points can represent the answer. Safer options:</p>
+<ul>
+<li><b>A larger Monte Carlo ensemble</b>, shipped as many SPK bodies. Impact monitoring uses Monte Carlo and the line-of-variations method for exactly this reason.</li>
+<li><b>Gaussian mixtures:</b> split \(P_0\) into several narrower Gaussians along the stretching direction and propagate each with an STM or with sigma points. Each piece stays nearly linear, and together they trace the banana.</li>
+<li><b>Better coordinates.</b> Much of the banana is an artifact of Cartesian coordinates: a spread in orbital period, mapped onto a curved orbit. In orbital elements (or equinoctial elements) the same cloud stays close to Gaussian far longer. Propagating the covariance in elements and converting at the end often rescues the linear methods for two-body-dominated arcs. It does not help through close flybys.</li>
+</ul>
+
+<h2>Notes on the model</h2>
+<ul class="small" id="notes">
+<li>Force model: Sun (with 1PN relativity), Mercury, Venus, Earth, Moon, Mars, Jupiter, Saturn, Uranus and Neptune as point masses (DE441 masses), positions interpolated from Horizons tables (8-point Lagrange; Earth and Moon daily). Marsden-style non-gravitational accelerations \(A_1 g(r)\hat{\mathbf r} + A_2 g(r)\hat{\mathbf t}\), \(g = r^{-2}\), where the solution has them. Horizons also models asteroid perturbers and Earth’s oblateness, which are omitted here.</li>
+<li>Integrator: Runge–Kutta–Fehlberg 7(8) with a shared step set by the smallest dynamical time scale in the ensemble. Steps land on ephemeris nodes, and time is carried relative to the epoch.</li>
+<li>The variational equations include the gravity-gradient and non-gravitational parameter partials. The small velocity-dependent partials (relativity, transverse direction) are omitted.</li>
+<li>Samples that come within a body radius of Earth or the Moon are flagged as impacts and dropped from the statistics after that epoch.</li>
+<li>Data fetched with <code>tools/fetch_data.py</code>. <code>node tools/check.mjs</code> repeats the Horizons comparison from the command line.</li>
+<li id="dataStamp"></li>
+</ul>
+</main>
+<div id="tip" role="tooltip"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
