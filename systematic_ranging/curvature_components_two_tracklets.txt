@@ -1,0 +1,14 @@
+7 obs: data curvature x = +20.7 +/- 0.7, y = -9.8 +/- 0.7 arcsec/h^2
+model                            rho   rhodot ax |  A1 rot A2 Egrav A3 tidal   A sum |       B      G |   A+B+G  numeric   [arcsec/h^2]
+best fit                      0.0033  -0.0034  x |   +35.6     -0.0     +0.1   +35.7 |   -16.0  +0.00 |   +19.6    +20.4
+best fit                      0.0033  -0.0034  y |    -9.6     -0.0     +0.0    -9.6 |    -0.0  -0.05 |    -9.6     -9.6
+valley, far                   0.1004  +0.0255  x |    +1.2     -0.0     +0.1    +1.2 |    +3.8  +0.00 |    +5.1     +5.1
+valley, far                   0.1004  +0.0255  y |    -0.3     -0.0     -0.0    -0.3 |    +0.0  -0.04 |    -0.4     -0.3
+valley, near                  0.0015  -0.0059  x |   +78.4     -0.5     +0.1   +78.0 |   -62.5  -0.00 |   +15.5    +19.3
+valley, near                  0.0015  -0.0059  y |   -21.1     -0.6     +0.0   -21.6 |    +0.2  -0.05 |   -21.4    -21.7
+off valley (rho_dot higher)   0.0033  +0.0006  x |   +35.6     -0.0     +0.1   +35.7 |    +2.8  +0.00 |   +38.5    +38.9
+off valley (rho_dot higher)   0.0033  +0.0006  y |    -9.6     -0.0     +0.0    -9.6 |    +0.0  -0.05 |    -9.6     -9.5
+off valley (rho_dot lower)    0.0033  -0.0074  x |   +35.6     -0.0     +0.1   +35.7 |   -34.8  +0.00 |    +0.9     +2.0
+off valley (rho_dot lower)    0.0033  -0.0074  y |    -9.6     -0.0     +0.0    -9.6 |    -0.1  -0.04 |    -9.7     -9.6
+
+pointwise check, best fit, 7 obs: max |analytic - numerical| over the arc [arcsec/h^2]: x 0.03, y 0.01   (range of the numerical curvature over the arc: x +3.4..+38.3, y -9.6..-9.3)
