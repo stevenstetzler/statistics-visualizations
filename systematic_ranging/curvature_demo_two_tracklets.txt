@@ -1,0 +1,11 @@
+7 observations, sigma = 0.5"
+data curvature (weighted quadratic fit of the 7 obs): x = +20.7 +/- 0.7,  y = -9.8 +/- 0.7  arcsec/hour^2
+zero curvature (straight line, i.e. rho -> infinity) would give Q_quad = 990.8
+(curvature = coefficient c2 in pos = c0 + c1 t + c2 t^2, t in hours from the mean obs time)
+
+model                         rho[au]   rhodot sqrt(Q/m)       Q |  curv_x  curv_y ["/h^2] |  Q_quad Q_cubic Q_higher
+best fit                       0.0033  -0.0034      0.27    0.98 |   +20.4    -9.6           |    0.18    0.25     0.56
+valley, far                    0.1004  +0.0255      6.79  646.24 |    +5.1    -0.3           |  630.24   15.41     0.58
+valley, near                   0.0015  -0.0059      4.78  319.83 |   +19.3   -21.7           |  273.94   43.78     0.41
+off valley (rho_dot higher)    0.0033  +0.0006      6.73  633.25 |   +38.9    -9.5           |  632.12    0.49     0.64
+off valley (rho_dot lower)     0.0033  -0.0074      6.89  664.83 |    +2.0    -9.6           |  663.02    0.00     0.50

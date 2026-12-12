@@ -1,0 +1,22 @@
+{
+ "G96": {
+  "created_at": "Sat, 25 May 2019 00:11:26 GMT",
+  "firstdate": "2004-09-22",
+  "lastdate": null,
+  "longitude": "249.21128",
+  "name": "University of Arizona Mt. Lemmon Survey",
+  "name_latex": "University of Arizona Mt. Lemmon Survey",
+  "name_utf8": "University of Arizona Mt. Lemmon Survey",
+  "obscode": "G96",
+  "observations_type": "optical",
+  "old_names": [
+   "Mt. Lemmon Survey"
+  ],
+  "rhocosphi": "0.845107",
+  "rhosinphi": "0.533611",
+  "short_name": "University of Arizona Mt. Lemmon Survey",
+  "updated_at": "Fri, 31 Jul 2026 17:40:51 GMT",
+  "uses_two_line_observations": false,
+  "web_link": "https://catalina.lpl.arizona.edu/"
+ }
+}

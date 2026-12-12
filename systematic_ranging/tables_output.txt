@@ -1,0 +1,55 @@
+OBSERVATIONS (UTC; RA/Dec J2000 deg; t_min = minutes since first obs)
+                       utc    ra_deg  dec_deg station  sigma_arcsec       trkid    t_min
+0  2008-10-06T06:39:50.688 349.25325  7.82297     G96       0.50000  0000006Bih  0.00000
+1  2008-10-06T06:54:10.368 349.22742  7.82383     G96       0.50000  0000006Bih 14.32800
+2  2008-10-06T07:08:41.280 349.20150  7.82433     G96       0.50000  0000006Bih 28.84320
+3  2008-10-06T07:23:05.280 349.17642  7.82464     G96       0.50000  0000006Bih 43.24320
+4  2008-10-06T07:43:39.936 349.14146  7.82444     G96       0.50000  0000006Bo0 63.82080
+5  2008-10-06T08:01:24.384 349.11262  7.82375     G96       0.50000  0000006Bo0 81.56160
+6  2008-10-06T08:19:12.288 349.08533  7.82256     G96       0.50000  0000006Bo0 99.36000
+
+=== first tracklet: N=4 obs, span 43.24 min, t0 = mean obs time = 2008-10-06T07:01:26.904 UTC, ref direction = first obs, sigma=0.5"
+  alpha     = 349.214647 deg    +/- 0.252 arcsec (on-sky: x cos(dec))
+  delta     = 7.823943 deg    +/- 0.250 arcsec
+  alpha_dot = -2.55973 deg/day = -6.39934 arcsec/min  +/- 0.00626 deg/day
+  delta_dot = 0.05499 deg/day = 0.13747 arcsec/min  +/- 0.00620 deg/day
+  covariance (alpha[deg], delta[deg], alpha_dot[deg/d], delta_dot[deg/d]):
+[[ 4.914e-09  0.000e+00  4.454e-18  0.000e+00]
+ [ 0.000e+00  4.823e-09  0.000e+00  4.371e-18]
+ [ 4.454e-18  0.000e+00  3.917e-05  0.000e+00]
+ [ 0.000e+00  4.371e-18  0.000e+00  3.845e-05]]
+  correlation:
+[[1.000e+00 0.000e+00 1.015e-11 0.000e+00]
+ [0.000e+00 1.000e+00 0.000e+00 1.015e-11]
+ [1.015e-11 0.000e+00 1.000e+00 0.000e+00]
+ [0.000e+00 1.015e-11 0.000e+00 1.000e+00]]
+  chi2 = 14.242 with 2N-4 = 4 dof; residuals [arcsec] (dx=dalpha*cos(dec), ddelta):
+[[ 0.714 -0.531]
+ [-0.573  0.595]
+ [-0.993  0.4  ]
+ [ 0.852 -0.464]]
+
+=== first two tracklets: N=7 obs, span 99.36 min, t0 = mean obs time = 2008-10-06T07:27:09.175 UTC, ref direction = first obs, sigma=0.5"
+  alpha     = 349.171143 deg    +/- 0.191 arcsec (on-sky: x cos(dec))
+  delta     = 7.823789 deg    +/- 0.189 arcsec
+  alpha_dot = -2.44033 deg/day = -6.10081 arcsec/min  +/- 0.00228 deg/day
+  delta_dot = -0.00562 deg/day = -0.01406 arcsec/min  +/- 0.00226 deg/day
+  covariance (alpha[deg], delta[deg], alpha_dot[deg/d], delta_dot[deg/d]):
+[[ 2.808e-09  0.000e+00  8.599e-15  0.000e+00]
+ [ 0.000e+00  2.756e-09  0.000e+00  8.440e-15]
+ [ 8.599e-15  0.000e+00  5.199e-06  0.000e+00]
+ [ 0.000e+00  8.440e-15  0.000e+00  5.103e-06]]
+  correlation:
+[[1.000e+00 0.000e+00 7.117e-08 0.000e+00]
+ [0.000e+00 1.000e+00 0.000e+00 7.117e-08]
+ [7.117e-08 0.000e+00 1.000e+00 0.000e+00]
+ [0.000e+00 7.117e-08 0.000e+00 1.000e+00]]
+  chi2 = 1007.472 with 2N-4 = 10 dof; residuals [arcsec] (dx=dalpha*cos(dec), ddelta):
+[[ 6.903 -3.612]
+ [ 1.379 -0.315]
+ [-3.334  1.69 ]
+ [-5.748  3.008]
+ [-6.061  2.577]
+ [-1.692  0.343]
+ [ 8.552 -3.691]]
+

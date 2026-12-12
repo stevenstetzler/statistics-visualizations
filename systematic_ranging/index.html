@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Systematic ranging of 2008 TC3</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../dof/vendor/katex/katex.min.css">
+<script defer src="../dof/vendor/katex/katex.min.js"></script>
+<script defer src="../dof/vendor/katex/auto-render.min.js"></script>
+</head>
+<body>
+<aside class="disclaimer" role="note">These are experimental learning materials generated with Claude code or another AI model. They are what I tried to get AI to teach me about, using a visualization to prove a point.</aside>
+<main>
+<nav class="top"><a href="../index.html">← Statistics visualizations</a></nav>
+<h1 class="title">Systematic Ranging of 2008 TC<sub>3</sub></h1>
+<p class="lead">Asteroid 2008 TC<sub>3</sub> was discovered about 20 hours before it hit the Earth. Its first handful of astrometric points pin down where it is on the sky and how fast it moves there, but not how far away it is. Systematic ranging scans every possible distance and radial speed, fits the rest, and asks which of those orbits are consistent with the data and which of them hit the Earth. This page rebuilds Figure&nbsp;2 of <a href="https://arxiv.org/abs/1504.00025">Farnocchia, Chesley &amp; Micheli (2015)</a> from the raw observations, first with one tracklet (4 observations, 43&nbsp;min), then with two (7 observations, 99&nbsp;min).</p>
+
+<ol class="steps">
+<li><a href="#obs">The observations</a>: what was measured.</li>
+<li><a href="#attr">The attributable</a>: the four numbers a short arc really gives you.</li>
+<li><a href="#state">From attributable + (ρ, ρ̇) to an orbit</a>, and the admissible region.</li>
+<li><a href="#predict">Predicting the sky track</a> for one guess of (ρ, ρ̇), and the residuals.</li>
+<li><a href="#curv">Curvature matching</a>: why (ρ, ρ̇) changes the residuals at all.</li>
+<li><a href="#fit">The fit and the RMS map</a>.</li>
+<li><a href="#impact">Which orbits hit the Earth</a>.</li>
+<li><a href="#result">The result</a>: the (ρ, ρ̇) maps for one and two tracklets.</li>
+</ol>
+
+<div id="global" role="group" aria-label="Selection controls">
+  <div class="ctl"><b>data</b><span class="seg" id="segN"><button data-n="4">1 tracklet</button><button data-n="7">2 tracklets</button></span><span></span></div>
+  <div class="ctl"><b>ρ [au]</b><input id="sA" type="range" min="0" max="49" step="1"><output id="oA"></output></div>
+  <div class="ctl"><b>ρ̇ [au/d]</b><input id="sB" type="range" min="0" max="49" step="1"><output id="oB"></output></div>
+  <div class="ctl"><b>impact test</b><span class="seg" id="segC"><button data-c="fwd">forward 2 d</button><button data-c="sym">±4 d</button></span><span></span></div>
+  <div class="opts" id="presets"><span class="lab">jump to:</span></div>
+</div>
+<p class="small">The sliders and presets choose one (ρ, ρ̇) point (snapped to a 50×50 subset of the 200×200 grid). Sections 4–7 follow that point and the <b>data</b> switch; every map is also clickable. Sections 1–2 show both cases.</p>
+
+<h2 id="obs"><span class="n">1</span>The observations</h2>
+<p>The Minor Planet Center lists 883 observations of 2008 TC<sub>3</sub>. The discovery data are the first few images taken by R. Kowalski with the Catalina Sky Survey at Mt. Lemmon (station <span class="k">G96</span>): a first <em>tracklet</em> of four images over 43 minutes, and a second of three more. (A fourth-station point, <span class="k">854</span>, falls inside the second tracklet in time; it is left out so that both arcs match the paper: 4 observations over 43&nbsp;min, 7 over 99&nbsp;min.) Times are UTC and positions are J2000 right ascension α and declination δ. Each point gets an assumed uncertainty σ = 0.5″ in both coordinates (the paper’s weight for G96, its Table&nbsp;1).</p>
+<div class="card"><h3>Astrometry used</h3><div id="obsTable"></div></div>
+<div class="card"><h3>Where it went, on the sky</h3>
+  <svg class="chart" id="cPath" role="img" aria-label="Sky path of the object"></svg>
+  <div class="legend" id="lPath"></div>
+  <p class="small" style="margin:8px 0 0">True aspect ratio: the object crosses about 10′ of sky (a third of the Moon’s diameter) in 99 minutes, to within a fraction of an arcminute of a straight line. That straightness is why one tracklet says little about distance; the small departure from a straight line is what the rest of this page is about.</p></div>
+<div class="card"><h3>Position versus time, with straight-line fits</h3>
+  <div class="two"><svg class="chart" id="cRA" role="img" aria-label="RA vs time"></svg><svg class="chart" id="cDec" role="img" aria-label="Dec vs time"></svg></div>
+  <div class="legend" id="lTime"></div>
+  <p class="small" style="margin:8px 0 0">The right ascension falls at a steady ≈6.4″/min (about 2.6°/day). Declination barely moves, and there the two fits already disagree: the first four points rise, the later three fall.</p></div>
+
+<h2 id="attr"><span class="n">2</span>The attributable</h2>
+<p>Over a short arc a body’s sky motion is nearly a straight line, so the data are summarised by four numbers, the <b>attributable</b> \(\mathcal A=(\alpha,\delta,\dot\alpha,\dot\delta)\) at a reference epoch. We get it by a weighted straight-line fit to the tangent-plane coordinates. Take the reference direction \((\alpha_{\rm ref},\delta_{\rm ref})\) as the first observation, the epoch \(t_0\) as the mean observation time, and \(\tau_k=t_k-t_0\):</p>
+$$x_k=\big[(\alpha_k-\alpha_{\rm ref}+\pi)\bmod 2\pi-\pi\big]\cos\delta_{\rm ref},\qquad y_k=\delta_k-\delta_{\rm ref}.$$
+<p>Each axis is fitted separately with \(x(\tau)=x_0+\dot x\,\tau\), \(y(\tau)=y_0+\dot y\,\tau\). With design matrix \(M=[\,1\;\;\tau_k\,]\) and weights \(W=\mathrm{diag}(1/\sigma_k^2)\):</p>
+$$\begin{pmatrix}x_0\\ \dot x\end{pmatrix}=(M^{T}WM)^{-1}M^{T}W\,\mathbf x,\qquad \Gamma=(M^{T}WM)^{-1},$$
+$$\alpha=\alpha_{\rm ref}+\frac{x_0}{\cos\delta_{\rm ref}},\quad \delta=\delta_{\rm ref}+y_0,\quad \dot\alpha=\frac{\dot x}{\cos\delta_{\rm ref}},\quad \dot\delta=\dot y .$$
+<p>Four parameters are fitted to \(2N\) numbers, so \(2N-4\) degrees of freedom are left over: 4 for one tracklet, 10 for two. They are the only place where information about distance can hide.</p>
+<div class="two" id="attrTables"></div>
+<div class="two">
+  <div class="card"><h3>Residuals from the straight line: one tracklet</h3><svg class="chart" id="cRes4" role="img"></svg></div>
+  <div class="card"><h3>Residuals from the straight line: two tracklets</h3><svg class="chart" id="cRes7" role="img"></svg></div>
+</div>
+<div class="legend" id="lRes"></div>
+<div class="callout"><p>A pure line would leave residuals scattering at the 0.5″ level, giving \(\chi^2\approx\) the number of degrees of freedom. Instead \(\chi^2\) is far larger (see the tables), and the residuals are not random: they bend the same way in a smooth arc. That is <b>curvature</b>, a real signal in the data. Without a theory for what causes it, it is just a nuisance; with one, it is information on the distance.</p></div>
+
+<h2 id="state"><span class="n">3</span>From attributable and (ρ, ρ̇) to an orbit, and the admissible region</h2>
+<p>An orbit needs six numbers. The attributable supplies four; the missing two are the topocentric range ρ and range rate ρ̇. Fix them and everything is determined. At \(t_0\), with \(\mathcal A=(\alpha,\delta,\dot\alpha,\dot\delta)\), the unit vectors are</p>
+$$\hat\rho=\begin{pmatrix}\cos\delta\cos\alpha\\ \cos\delta\sin\alpha\\ \sin\delta\end{pmatrix},\quad \hat e_\alpha=\begin{pmatrix}-\sin\alpha\\ \cos\alpha\\ 0\end{pmatrix},\quad \hat e_\delta=\begin{pmatrix}-\sin\delta\cos\alpha\\ -\sin\delta\sin\alpha\\ \cos\delta\end{pmatrix}.$$
+<p>The topocentric state is built in polar coordinates, then moved to the solar-system barycentre by adding the observer’s state (Earth plus the station’s rotation), and given the light-time epoch correction. Light from the asteroid left earlier by ρ/c:</p>
+$$\mathbf r_{\rm topo}=\rho\,\hat\rho,\qquad \mathbf v_{\rm topo}=\dot\rho\,\hat\rho+\rho\big(\dot\alpha\cos\delta\;\hat e_\alpha+\dot\delta\;\hat e_\delta\big),$$
+$$\mathbf r_{\rm ast}=\mathbf r_{\rm obs}(t_0)+\mathbf r_{\rm topo},\quad \mathbf v_{\rm ast}=\mathbf v_{\rm obs}(t_0)+\mathbf v_{\rm topo},\quad\text{at epoch } t_s=t_0-\rho/c .$$
+<h3 style="font-size:16px;margin:22px 0 4px">Which (ρ, ρ̇) are bound to the Sun? The admissible region</h3>
+<p>Orbits that are unbound from the Sun (hyperbolic) are not plausible for a new near-Earth object, so the paper adds a “crude constraint from the population model” and gives them zero prior weight. Whether the orbit is bound depends on the heliocentric energy of the state above:</p>
+$$E=\tfrac12\,|\mathbf v_{\rm ast}-\mathbf v_\odot|^2-\frac{GM_\odot}{|\mathbf r_{\rm ast}-\mathbf r_\odot|}\;<\;0 .$$
+<p>Since \(\hat\rho\cdot(\dot\alpha\cos\delta\,\hat e_\alpha+\dot\delta\,\hat e_\delta)=0\), \(E\) is a quadratic in ρ̇. Writing \(\mathbf v_{\rm rel}=\mathbf v_{\rm obs}-\mathbf v_\odot\), \(\mathbf w=\rho(\dot\alpha\cos\delta\,\hat e_\alpha+\dot\delta\,\hat e_\delta)\) and \(b=\hat\rho\cdot\mathbf v_{\rm rel}\):</p>
+$$\dot\rho^2+2b\,\dot\rho+\Big(|\mathbf v_{\rm rel}+\mathbf w|^2-\frac{2GM_\odot}{|\mathbf r_{\rm ast}-\mathbf r_\odot|}\Big)=0\;\;\Rightarrow\;\;\dot\rho_\pm=-b\pm\sqrt{b^2-|\mathbf v_{\rm rel}+\mathbf w|^2+\frac{2GM_\odot}{|\mathbf r_{\rm ast}-\mathbf r_\odot|}}\,.$$
+<p>Bound orbits have ρ̇ between the two roots. The curve below is evaluated from this closed form using only the <em>observed</em> attributable; the red line is the numerical \(E=0\) contour from the full fits (which re-fit the attributable at every grid point). They differ by at most <span id="admDev"></span> au/d. The region closes at ρ ≈ 0.5&nbsp;au, where the object would be farther than the Sun’s gravity can hold at that speed. Note the closeness to the Earth: ρ = 10<sup>−3</sup>&nbsp;au is 150,000&nbsp;km, only 23 Earth radii away.</p>
+<div class="card"><h3>Admissible region (E &lt; 0), closed form from the observed attributable</h3>
+  <svg class="chart" id="cAdm" role="img" aria-label="Admissible region"></svg>
+  <div class="legend" id="lAdm"></div></div>
+<p class="small">Two simplifications, both as in the paper’s definition: the energy is the two-body heliocentric one (Earth’s pull is ignored), and the Sun’s state is taken at \(t_0\) rather than \(t_s\).</p>
+
+<h2 id="predict"><span class="n">4</span>Predicting the sky track</h2>
+<p>Pick any (ρ, ρ̇) and the state above evolves under gravity. The page uses a point-mass model with the Sun, Earth, Moon and the Jupiter system, with the planetary positions from JPL’s DE440:</p>
+$$\ddot{\mathbf r}=-\sum_{b\in\{\text{Sun},\oplus,\text{Moon},\text{Jupiter}\}} GM_b\,\frac{\mathbf r-\mathbf r_b(t)}{|\mathbf r-\mathbf r_b(t)|^3}.$$
+<p>Earth’s gravity must be included: at ρ of a few 10<sup>−3</sup>&nbsp;au the asteroid is inside the Earth’s sphere of influence. For each observation time \(t_k\) (UTC converted to TDB), light-time is iterated:</p>
+$$t_e=t_k-\frac{|\mathbf r_{\rm ast}(t_e)-\mathbf r_{\rm obs}(t_k)|}{c},\qquad \hat u=\frac{\mathbf r_{\rm ast}(t_e)-\mathbf r_{\rm obs}(t_k)}{|\mathbf r_{\rm ast}(t_e)-\mathbf r_{\rm obs}(t_k)|},\qquad \alpha_c=\operatorname{atan2}(u_y,u_x),\;\;\delta_c=\arcsin u_z .$$
+<p>(No aberration is applied: MPC astrometry is astrometric.) The residuals are observed minus computed, with the RA difference wrapped into \((-\pi,\pi]\) and scaled by \(\cos\delta\):</p>
+$$\nu_{x,k}=(\alpha_k-\alpha_{c,k})\cos\delta_k,\quad \nu_{y,k}=\delta_k-\delta_{c,k},\qquad Q=\boldsymbol\nu^{T}W\boldsymbol\nu=\sum_k\frac{\nu_{x,k}^2+\nu_{y,k}^2}{\sigma_k^2}.$$
+<p>The fit step (section 6) first adjusts \(\mathcal A\) to make \(Q\) as small as possible at this (ρ, ρ̇); the table shows the result of that fit at the selected point.</p>
+<div class="card"><h3>Observed versus computed, at the selected (ρ, ρ̇) (after refitting the attributable)</h3><div id="worked"></div><div class="readout" id="workedSum"></div></div>
+
+<h2 id="curv"><span class="n">5</span>Curvature matching: why (ρ, ρ̇) changes the residuals</h2>
+<p>The fit may adjust all four attributable parameters, so any straight-line motion is absorbed for free. The Jacobian \(B=\partial\boldsymbol\nu/\partial\mathcal A\) below shows what the fit can change: for \(N\) observations it is a \(2N\times4\) matrix, and its columns are, to about 1%, the four straight-line functions, \(1\) and \(\tau_k\) in each coordinate (derivatives of the residual, in arcsec per arcsec and per arcsec/min):</p>
+<div class="card"><h3>Jacobian of the residuals with respect to the attributable (at the best-fit point)</h3><div id="jacTable"></div></div>
+<p>A fit that can only shift and tilt a track cannot remove curvature. What is left, the \(2N-4\) combinations orthogonal to the columns of \(B\), is where \(Q\) is sensitive to (ρ, ρ̇). The curvature of the observed direction follows from differentiating \(\mathbf r=\rho\,\hat n\) twice, with \(\ddot{\mathbf r}=\mathbf a_{\rm ast}-\mathbf a_{\rm obs}\):</p>
+$$\ddot{\hat n}_\perp=\frac{\big(\mathbf a_{\rm ast}-\mathbf a_{\rm obs}\big)_\perp-2\dot\rho\,\dot{\hat n}}{\rho}\;=\;\underbrace{\frac{(\mathbf a_{\rm ast}-\mathbf a_{\rm obs})_\perp}{\rho}}_{A}\;+\;\underbrace{\frac{-2\dot\rho\,\dot{\hat n}}{\rho}}_{B}.$$
+<p>Evaluated numerically, term <b>A</b> is almost entirely the Earth’s <em>rotation</em>: the telescope accelerates around the Earth’s axis (0.029&nbsp;m/s²), a diurnal-parallax effect that falls as 1/ρ. The Earth’s pull on the asteroid and the leftover Sun/Moon/Jupiter minus Earth-orbit difference are below 1″/h² here. Term <b>B</b> is proportional to the sky velocity \(\dot{\hat n}\), which is almost entirely in RA, so it acts almost only on the \(x\) curvature. That is the whole split:</p>
+<ul>
+<li>The <b>y</b> (declination) curvature is rotation alone, so it depends on ρ only (∝ 1/ρ).</li>
+<li>The <b>x</b> curvature is rotation plus the range-rate term; once ρ is set by \(y\), it fixes ρ̇.</li>
+</ul>
+<p>Measured curvature is the coefficient \(c_2\) of \(\text{position}=c_0+c_1t+c_2t^2\) with \(t\) in hours, in arcsec/h² (so \(c_2=\tfrac12\ddot x\)). In the card below, the data’s \(c_2\) comes from a weighted quadratic fit to the raw observations and the model’s from the fitted residuals.</p>
+<div class="card"><h3>Selected (ρ, ρ̇): predicted sky track versus the data, magnified</h3>
+  <div class="two"><svg class="chart" id="cTrkX" role="img"></svg><svg class="chart" id="cTrkY" role="img"></svg></div>
+  <div class="legend" id="lTrk"></div>
+  <div id="curvTable"></div></div>
+<p>Along the valley of good fits, ρ̇ is tuned so that the \(x\) curvature always matches the data (black line inside the grey band, left panel), while the \(y\) curvature, which depends on ρ alone, drops out of the band on either side of the best ρ. For two tracklets the band is 6× narrower, so ρ is pinned to about ±7%:</p>
+<div class="card"><h3>Curvature components along the valley floor (ρ̇ chosen to minimise Q, bound orbits only)</h3>
+  <div class="two"><svg class="chart" id="cValX" role="img"></svg><svg class="chart" id="cValY" role="img"></svg></div>
+  <div class="legend" id="lVal"></div></div>
+<p>A second effect shows up in the longer arc. The terms are not constant in time: as the Earth turns, the rotation term changes its projection on the sky. At the best fit the \(x\) curvature changes from about +3 to +38″/h² over the 99 minutes of the two-tracklet arc, much more than in 43 minutes. So two tracklets measure not just a mean curvature but how it changes, and models with the right mean but the wrong time dependence are rejected. The analytic terms match a numerical second derivative of the predicted track to 0.03″/h² or better across the arc:</p>
+<div class="card"><h3>Curvature versus time at the best fit: analytic terms against the model’s numerical second derivative</h3>
+  <div class="two"><svg class="chart" id="cTsX" role="img"></svg><svg class="chart" id="cTsY" role="img"></svg></div>
+  <div class="legend" id="lTs"></div></div>
+
+<h2 id="fit"><span class="n">6</span>The fit and the RMS map</h2>
+<p>For each grid point \((\rho_i,\dot\rho_j)\) the four attributable parameters are found by Gauss–Newton, starting from the observed attributable (or from the converged neighbour):</p>
+$$B=\frac{\partial\boldsymbol\nu}{\partial\mathcal A},\qquad \Delta\mathcal A=-(B^{T}WB)^{-1}B^{T}W\boldsymbol\nu,\qquad \mathcal A\leftarrow\mathcal A+\Delta\mathcal A,\qquad \Gamma_{\mathcal A}=(B^{T}WB)^{-1}.$$
+<p>\(B\) comes from central finite differences of the full model (propagation and light-time included). A step-halving rule protects against overshoot, and points that fail to converge are flagged and hatched instead of plotted. Because the problem is nearly linear in \(\mathcal A\), it converges in 2–3 iterations; here is the trace at the best-fit point:</p>
+<div class="card"><h3>Gauss–Newton trace at the best-fit (ρ, ρ̇)</h3><div id="gnTable"></div></div>
+<p>The cost at the converged \(\mathcal A_{ij}\) is \(Q_{ij}\), and the paper’s “normalized RMS” map is its square root. The paper does not spell out the normalisation. Both are tested here: the contours of \(\sqrt{Q/m}\) (with \(m=2N\) residuals) reproduce the paper’s Fig.&nbsp;2 (the closed 0.5 loop and the 1–3–5–10 contours); plain \(\sqrt Q\) does not, so the maps below use</p>
+$$\mathrm{RMS}_{ij}=\sqrt{Q_{ij}/m}\,.$$
+<p>The grid is 200 log-spaced ρ from 10<sup>−3</sup> to 0.7&nbsp;au by 200 linearly spaced ρ̇ from −0.02 to 0.03&nbsp;au/d. Colour is RMS; black contours at 0.5, 1, 2, 3, 5, 10; the dashed curve is \(E=0\). Grey tint marks unbound orbits.</p>
+<div class="card"><h3 id="mainTitle">Normalized RMS in the (ρ, ρ̇) plane</h3>
+  <div class="mapwrap" id="mapMain"></div><div class="readout" id="roMain"></div>
+  <div class="legend" id="lMap"></div></div>
+
+<h2 id="impact"><span class="n">7</span>Which orbits hit the Earth</h2>
+<p>Every converged orbit is propagated with the same force model and its geocentric distance \(|\mathbf r(t)-\mathbf r_\oplus(t)|\) is tracked, with Earth treated as a point mass. The minimum distance is compared with the Earth’s radius, 6378&nbsp;km: below it, the orbit is counted as an impact. Two criteria are offered in the switch at the top:</p>
+<ul>
+<li><b>forward 2 d</b>: closest approach in the 2 days after the epoch. This is the literal “will it hit” test. Orbits that would arrive later than 2&nbsp;days, or are receding (ρ̇ &gt; 0), are not counted.</li>
+<li><b>±4 d</b>: closest approach over the 4 days before <em>and</em> after the epoch, i.e. the perigee of the geocentric orbit regardless of whether it lies in the past. This reproduces the paper’s clean near-vertical grazing-impact line at ρ ≈ 6×10<sup>−3</sup>&nbsp;au that extends over all ρ̇ (the paper does not state its exact definition, so this reading is an inference).</li>
+</ul>
+<div class="card"><h3>Geocentric distance versus time of the selected orbit</h3>
+  <svg class="chart" id="cDist" role="img" aria-label="Geocentric distance"></svg><div class="legend" id="lDist"></div><div class="readout" id="roDist"></div></div>
+<p>Over (ρ, ρ̇) the picture is a partition: orbits with small enough ρ (and approaching) pass within the Earth’s radius, those farther out miss. The boundary (dash-dotted pink) is a sharp line; at small ρ and ρ̇ ≈ −0.004 it has a thin loop, where the point-mass perigee distance peaks only about 4% above the Earth’s radius, so a graze that just misses is sensitive to the radius used. The shaded region in the map is the impacting set. For scale, 2008 TC<sub>3</sub> actually entered the atmosphere at about 02:46 UTC on 2008-10-07, about 20 hours after the first observation. The readout gives the time of closest approach for the selected orbit (a point-mass Earth, so this is the perigee time, a few minutes after an impact would occur).</p>
+<p>The probability of each outcome is the posterior mass of each set. With a prior uniform in (ρ, ρ̇), the weight of grid point \((i,j)\) is the likelihood \(e^{-Q_{ij}/2}\), times ρ<sub>i</sub> because the grid is log-spaced in ρ (equal grid cells then cover unequal ranges of ρ), restricted to bound orbits and normalised to 1; the crude impact probability is its sum over impacting points:</p>
+$$P_{\rm imp}=\sum_{ij}w_{ij}\,p_{ij},\qquad w_{ij}\propto\rho_i\,e^{-Q_{ij}/2}\,\mathbf 1[E_{ij}<0],\qquad p_{ij}=\mathbf 1[d_{\min,ij}\lt R_\oplus].$$
+<div class="card"><h3>Crude impact probability, uniform prior</h3><div id="probTable"></div>
+ <p class="small" style="margin:8px 0 0">Paper (Table 2, 0.5″, uniform prior): 4.4×10<sup>−2</sup> for four observations, 1.0 for seven. The factor ≈2 on the first is plausibly down to the impact definition and grid bounds, but it was not tracked down.</p></div>
+
+<h2 id="result"><span class="n">8</span>The result</h2>
+<p>Left, one tracklet; right, two. Colour is \(\sqrt{Q/m}\), black lines mark RMS = 0.5, 1, 2, 3, 5, 10, the dashed curve is the parabolic (E = 0) boundary of the admissible region, and the dash-dotted pink line (and pink tint) is the Earth-impact boundary for the criterion chosen above. Click either map to see that orbit in sections 4, 5 and 7.</p>
+<div class="two">
+  <div class="card"><h3>One tracklet (4 obs, 43 min)</h3><div class="mapwrap" id="mapA"></div><div class="readout" id="roA"></div></div>
+  <div class="card"><h3>Two tracklets (7 obs, 99 min)</h3><div class="mapwrap" id="mapB"></div><div class="readout" id="roB"></div></div>
+</div>
+<ul>
+<li><b>What one tracklet allows.</b> Low RMS fills a wide valley, from the closest ρ ≈ 2×10<sup>−3</sup>&nbsp;au to far beyond the Earth’s vicinity, with ρ̇ tracing a curve across it. The valley straddles the impact line, so impacting and non-impacting orbits both fit; the impact probability is only a few per cent.</li>
+<li><b>What two tracklets add.</b> A longer baseline measures the curvature 6× more precisely and also its time dependence. The valley shrinks to a small region around ρ ≈ 3.3×10<sup>−3</sup>&nbsp;au, ρ̇ ≈ −3.4×10<sup>−3</sup>&nbsp;au/d, on the impact side of the line: the crude impact probability is 0.998. The best-fit orbit’s closest approach falls at about 04:51 UTC on Oct 7 (point-mass Earth), roughly 2 hours later than the real entry; the one-tracklet best fit says about 12:43 UTC. The timing of the impact is therefore much better constrained by the second tracklet, but still uncertain by hours.</li>
+<li><b>What this is not.</b> Section 5 shows that the constraint is the Earth’s rotation seen through the object’s curvature, and only at the ~2–3σ level for the first tracklet, so the results depend on the assumed 0.5″ (and, in the two-tracklet case, on the accuracy of the data). With 1.0″ weights the 2-tracklet region with RMS &lt; 2 grows 11-fold and the impact probability drops from 0.998 to 0.87.</li>
+</ul>
+
+<h2>Caveats and reproducing the page</h2>
+<ul>
+<li>Point-mass gravity of Sun, Earth, Moon and the Jupiter system (DE440s), no relativity, no non-gravitational forces, no aberration; a point-mass Earth for the impact test.</li>
+<li>The two-tracklet attributable uses its own epoch (mean of seven times) so the two panels are not at exactly the same epoch.</li>
+<li>For 7 observations, 268 of 40,000 grid points fail to converge, all at ρ ≈ 10<sup>−3</sup>&nbsp;au and ρ̇ &gt; 0.017&nbsp;au/d with RMS &gt; 100; they are hatched.</li>
+<li>Contours were compared with the paper by eye only. The code, figures and validation checks are in this folder: <a href="README.md">README.md</a>, with <code>fetch_obs.py</code>, <code>sr_core.py</code>, <code>run_systematic_ranging.py</code>, <code>export_web_data.py</code> (which generates this page’s <code>data.js</code>).</li>
+</ul>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
