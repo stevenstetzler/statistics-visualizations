@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Distances Between Orbits</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../dof/vendor/katex/katex.min.css">
+<script defer src="../dof/vendor/katex/katex.min.js"></script>
+<script defer src="../dof/vendor/katex/auto-render.min.js"></script>
+</head>
+<body>
+<aside class="disclaimer" role="note">These are experimental learning materials generated with Claude code or another AI model. They are what I tried to get AI to teach me about, using a visualization to prove a point.</aside>
+<main>
+<nav class="top"><a href="../index.html">← Statistics visualizations</a></nav>
+<h1 class="title">How Far Apart Are Two Orbits?</h1>
+<p class="lead">An explainer for Kholshevnikov, Kokhirova, Babadzhanov &amp; Khamroev (2016), <i>Metrics in the space of orbits and their application to searching for celestial objects of common origin</i>, MNRAS 462, 2275 (<a href="https://doi.org/10.1093/mnras/stw1712">doi:10.1093/mnras/stw1712</a>). For fifty years astronomers have decided whether a comet, an asteroid and a meteor shower are related by computing a “D criterion” between their orbits. The paper shows that none of the standard criteria is actually a distance, and builds ones that are.</p>
+
+<h2><span class="n">1</span>The question</h2>
+<p>When a comet breaks up, its fragments leave at a few metres per second, so they start on nearly the same orbit. Thousands of years later, planetary perturbations have pulled the orbits apart. To find relatives you therefore need a number that says how similar two orbits are, ignoring <em>where</em> on the orbit each body happens to be. That leaves five numbers per orbit, for example perihelion distance \(q\), eccentricity \(e\), inclination \(i\), argument of pericentre \(\omega\) and longitude of the ascending node \(\Omega\). Every orbit is a point in a five-dimensional space, and the question is how to measure distance in that space.</p>
+<p>A function \(\varrho\) is a <b>metric</b> (a distance) if it satisfies three axioms:</p>
+<ol>
+<li>\(\varrho(x_1,x_2)\ge 0\), with equality only when \(x_1=x_2\);</li>
+<li>\(\varrho(x_1,x_2)=\varrho(x_2,x_1)\);</li>
+<li>\(\varrho(x_1,x_3)\le\varrho(x_1,x_2)+\varrho(x_2,x_3)\), the <b>triangle inequality</b>.</li>
+</ol>
+<p>The third axiom is what makes clustering meaningful. If A is close to B and B is close to C, then A must not be far from C. Chain-linking a meteoroid stream, a comet and an asteroid relies on exactly that.</p>
+<p>The trouble is that \((q,e,i,\omega,\Omega)\) is not a vector space you can just subtract in. The angles wrap around at 360°. \(\Omega\) means nothing for an orbit in the reference plane (\(i=0\)), and \(\omega\) means nothing for a circular orbit (\(e=0\)), because there is no pericentre. Any recipe written directly in these elements has to deal with these coordinate singularities somehow.</p>
+
+<h2><span class="n">2</span>A playground</h2>
+<p>Two orbits around the Sun (drag the picture to rotate it). The dashed circle is Earth’s orbit at 1 au and the arrow marks the vernal equinox. The table lists every similarity measure discussed below. By the convention Southworth &amp; Hawkins introduced, orbits with \(D\le 0.2\) are called similar; the paper applies the same cut to its new metrics.</p>
+<div class="card">
+  <div class="opts"><span class="lab">preset</span>
+    <select id="preset">
+      <option value="quad_bc">96P/Machholz 1 vs 2003 EH1, 7415 BC</option>
+      <option value="quad_now">96P/Machholz 1 vs 2003 EH1, today</option>
+      <option value="encke_bc">2P/Encke vs 2004 TG10, 2785 BC</option>
+      <option value="encke_now">2P/Encke vs 2004 TG10, today</option>
+      <option value="circ">nearly circular orbits</option>
+      <option value="anti">same plane, opposite directions</option>
+    </select>
+    <label class="chk"><input type="checkbox" id="showVec"> show the vectors <b>u</b>, <b>v</b> (section 4)</label>
+    <label class="chk"><input type="checkbox" id="showE"> Earth’s orbit</label>
+  </div>
+  <div class="play">
+    <div><svg class="chart" id="view" role="img" aria-label="Three-dimensional view of the two orbits"></svg>
+      <div class="legend" id="lview"></div></div>
+    <div>
+      <div class="els">
+        <div class="elhead"><span></span><b class="ca">Orbit A</b><b class="cb">Orbit B</b></div>
+        <div id="sliders"></div>
+      </div>
+      <table class="est" id="tab"></table>
+    </div>
+  </div>
+</div>
+<div class="callout"><p>Try the presets. Today, Machholz 1 and 2003 EH1 look unrelated (every measure is far above 0.2). Integrated back to 7415 BC, every measure drops to a few hundredths, which the paper reads as the date the two bodies split from one parent comet. All the measures agree, and section 3 explains why this is the regime in which they <em>would</em> agree.</p></div>
+
+<h2><span class="n">3</span>The classic criteria, and what is wrong with them</h2>
+<p>The original criterion is Southworth &amp; Hawkins (1963):</p>
+$$D_{SH}^2 = \frac{(q_1-q_2)^2}{L^2} + \left(2\sin\frac I2\right)^2 + (e_1-e_2)^2 + (e_1+e_2)^2\sin^2\frac{\Pi}{2},$$
+<p>where \(I\) is the mutual inclination of the two orbit planes, \(\Pi\) is the difference of the pericentre longitudes measured from the mutual node, and \(L=1\) au. Drummond (1981) proposed a variant with relative differences and with \(P\), the angle between the two pericentre directions:</p>
+$$D_{D}^2 = \left(\frac{q_1-q_2}{q_1+q_2}\right)^2 + \left(\frac{e_1-e_2}{e_1+e_2}\right)^2 + I^2 + \left(\frac{e_1+e_2}{2}\right)^2 P^2.$$
+<p>Jopek (1993) mixed terms from the two. The paper finds four problems with all of them:</p>
+<ul>
+<li><b>The triangle inequality fails</b> (3a below). The culprit is the eccentricity factor in front of the angular term: \((e_1+e_2)^2\) in \(D_{SH}\), \(((e_1+e_2)/2)^2\) in \(D_D\). Without it, each term would be a distance on a line or a circle, and the root of a sum of squared distances is again a distance (the paper’s Theorem 1).</li>
+<li><b>Circular orbits break them</b> (3b). If \(e_1=0\), the pericentre of orbit 1, and hence \(\Pi\) or \(P\), can be anything.</li>
+<li><b>Opposite-direction coplanar orbits break \(D_{SH}\).</b> When \(I=\pi\), the quantity \(\xi\) used to compute \(\Pi\) takes every value in \([0,1]\) in any small neighbourhood, so \(D_{SH}\) has no limit there. (Try the “opposite directions” preset and nudge \(i\) of orbit B by a fraction of a degree: \(D_{SH}\) jumps from 2.00 to about 2.09, and how far it jumps depends on whether you also moved \(\Omega\). \(\varrho_2\) does not move.)</li>
+<li><b>Arbitrary choices.</b> The scale \(L=1\) au and the weights 4 and 1 are conventions, and \(L=1\) au is a poor fit in the Kuiper belt or in exoplanet systems. \(D_D\) avoids \(L\), but its \(q\) term barely tells \(q_1=100\,q_2\) from \(q_1=1000\,q_2\). Southworth &amp; Hawkins’ second criterion also depends on the choice of reference plane.</li>
+</ul>
+
+<h3 class="sub"><span class="n">3a</span>The triangle inequality</h3>
+<p>The paper gives the first explicit counterexample. Take three orbits in one plane with the same \(q\), eccentricities 0.05, 0.1, 0.5, and pericentre longitudes 0°, 90°, 180°. Then \(D_{SH}(1,2)+D_{SH}(2,3)=0.700 &lt; D_{SH}(1,3)=0.711\): going through orbit 2 is “shorter” than going straight. Move the sliders to find other violations. A bar turns red when the direct distance (dark tick) exceeds the two-step path.</p>
+<div class="card">
+  <div class="opts tri" id="triCtl"></div>
+  <div class="opts"><button id="triReset">Paper’s example</button><span class="small">All three orbits lie in one plane, with the same q = <output id="triQ"></output> au. Orbit 1 has its pericentre at 0°.</span></div>
+  <div class="two">
+    <svg class="chart" id="triView" role="img" aria-label="The three coplanar orbits"></svg>
+    <svg class="chart" id="triBars" role="img" aria-label="Triangle-inequality check for each measure"></svg>
+  </div>
+</div>
+<div class="callout"><p>The violating region needs low eccentricities and well-separated pericentres. There, \((e_1+e_2)\) is small for the pair (1,2) and large for the pair (1,3), so the same angular gap is weighted differently depending on which pair you look at. The metrics \(\varrho_1\ldots\varrho_5\) never go red, wherever you put the sliders.</p></div>
+
+<h3 class="sub"><span class="n">3b</span>Circular orbits</h3>
+<p>Make orbit A nearly circular and spin its pericentre all the way round. When \(e_A\to 0\), the pericentre is physically meaningless: the orbit barely changes. A sensible distance should therefore stop depending on \(\omega_A\). The chart shows how each measure changes as \(\omega_A\) goes round (each curve is shifted to average zero, so only the variation shows), for orbit B with \(q=1\) au, \(e=0.3\), \(i=5°\).</p>
+<div class="card">
+  <div class="opts"><span class="lab">e<sub>A</sub></span><input id="cE" type="range" min="0" max="0.3" step="0.001" value="0.002"><output id="ocE" class="small"></output>
+    <span class="lab">i<sub>A</sub></span><input id="cI" type="range" min="0" max="30" step="0.5" value="3"><output id="ocI" class="small"></output></div>
+  <svg class="chart" id="circ" role="img" aria-label="Each measure as a function of the pericentre argument of a near-circular orbit"></svg>
+  <div class="legend" id="lcirc"></div>
+</div>
+<div class="callout"><p>At \(e_A=0.002\), the curves for \(D_{SH}\) and \(D_D\) still swing by more than 0.1 as \(\omega_A\) goes round, because their angular terms are weighted by \(e_A+e_B\approx e_B\), not by \(e_A\). The swing does not shrink as \(e_A\to 0\), so at \(e_A=0\) the value depends on an angle that does not exist. In the natural metrics, the pericentre enters only through \(e_A e_B\cos P\), so their curves flatten out. The paper notes that replacing \((e_1+e_2)^2\) by \(e_1e_2\) would cure this in \(D_{SH}\).</p></div>
+
+<h2><span class="n">4</span>The natural metrics \(\varrho_1\) and \(\varrho_2\)</h2>
+<p>The fix is to describe an orbit by vectors that never become undefined: the angular momentum \(\boldsymbol K\), whose direction is the orbit normal \(\hat{\boldsymbol h}\), and the Laplace–Runge–Lenz (eccentricity) vector \(\boldsymbol e\), of length \(e\) and pointing at pericentre, along \(\hat{\boldsymbol p}\). Both are smooth functions of the orbit, including at \(i=0\) and \(e=0\). The paper calls metrics built from them <em>natural</em>. The simplest one stacks the two vectors and takes the Euclidean distance:</p>
+$$\varrho_1^2 = \frac{(\boldsymbol K_1-\boldsymbol K_2)^2}{\kappa^2 L} + (\boldsymbol e_1-\boldsymbol e_2)^2 = \frac{p_1+p_2-2\sqrt{p_1p_2}\cos I}{L} + e_1^2+e_2^2-2e_1e_2\cos P,$$
+<p>with \(p=q(1+e)\) the semi-latus rectum and \(\kappa^2\) the gravitational parameter. This is a true metric and has no singularities. Its one weakness is \(L\), which still sets the relative weight of the two terms.</p>
+<p>For \(\varrho_2\), rescale the vectors so that both carry the same factor \(\sqrt p\):</p>
+$$\boldsymbol u = \sqrt p\,\hat{\boldsymbol h},\qquad \boldsymbol v = e\sqrt p\,\hat{\boldsymbol p},\qquad \boldsymbol u\cdot\boldsymbol v = 0.$$
+<p>Six numbers with one constraint leave five degrees of freedom, and the map from orbits to \((\boldsymbol u,\boldsymbol v)\) is one-to-one. The space of orbits becomes a five-dimensional cone in \(\mathbb R^6\), and \(\varrho_2\) is ordinary Euclidean distance in \(\mathbb R^6\):</p>
+$$\varrho_2^2 = \frac{(\boldsymbol u_1-\boldsymbol u_2)^2+(\boldsymbol v_1-\boldsymbol v_2)^2}{L} = \frac{(1+e_1^2)p_1+(1+e_2^2)p_2-2\sqrt{p_1p_2}\,(\cos I+e_1e_2\cos P)}{L}.$$
+<p>Now \(L\) is only an overall unit (\(\varrho_2\propto L^{-1/2}\)), so it never changes which orbit is closer. \(\varrho_2\) is a metric by the paper’s Theorem 2, and it is defined for <em>every</em> non-rectilinear orbit: elliptic, parabolic and hyperbolic. Tick “show the vectors” in the playground: \(\varrho_2\) is the distance between the arrow tips, counting both arrows. The bar under the picture splits \(\varrho_2^2\) into its \(\boldsymbol u\) part (orbit planes and sizes) and its \(\boldsymbol v\) part (shapes and pericentre directions).</p>
+<div class="callout"><p>Why does the circular case work? As \(e\to 0\), \(\boldsymbol v\to 0\) whatever \(\hat{\boldsymbol p}\) is, so the undefined pericentre direction multiplies a vector of zero length. The same holds for the node: \(\Omega\) enters only through \(\boldsymbol u=\sqrt p\,(\sin i\sin\Omega,\,-\sin i\cos\Omega,\,\cos i)\), which does not depend on \(\Omega\) at all when \(i=0\). Maruskin (2010) put an intrinsic Riemannian metric on the same space; for nearby orbits it agrees with \(\varrho_2\).</p></div>
+
+<h2><span class="n">5</span>Ignoring angles that drift: \(\varrho_3,\varrho_4,\varrho_5\)</h2>
+<p>Planetary perturbations make \(\Omega\) and \(\omega\) precess over thousands of years while \(p\), \(e\) and \(i\) change less. To compare orbits regardless of these angles, the paper minimises \(\varrho_2\) over them:</p>
+$$\varrho_3=\min_{\Omega_1,\Omega_2}\varrho_2,\qquad \varrho_4=\min_{\omega_1,\omega_2}\varrho_2,\qquad \varrho_5=\min_{\Omega_1,\Omega_2,\omega_1,\omega_2}\varrho_2.$$
+<p>Each has a closed form. \(\varrho_2^2\) depends on the nodes as \(A_0+A_1\cos\Delta\Omega+A_2\sin\Delta\Omega\), so \(\varrho_3^2=A_0-\sqrt{A_1^2+A_2^2}\). The best pericentres both point at a mutual node, so \(P=0\) and</p>
+$$\begin{aligned}\varrho_4^2&=(1+e_1^2)p_1+(1+e_2^2)p_2-2\sqrt{p_1p_2}\,(e_1e_2+\cos I),\\ \varrho_5^2&=(1+e_1^2)p_1+(1+e_2^2)p_2-2\sqrt{p_1p_2}\,\bigl(e_1e_2+\cos(i_1-i_2)\bigr).\end{aligned}$$
+<p>Each is a distance between <em>classes</em> of orbits (all orbits that differ only in the ignored angles), so two different orbits can be at distance 0. The paper proves the triangle inequality for \(\varrho_5\) and leaves it open for \(\varrho_3\) and \(\varrho_4\).</p>
+<div class="callout"><p><b>A note that is not in the paper.</b> Both open cases have short proofs. For \(\varrho_4\), rewrite the formula as \(\varrho_4^2=|\boldsymbol u_1-\boldsymbol u_2|^2+(|\boldsymbol v_1|-|\boldsymbol v_2|)^2\). That is the Euclidean distance between the points \((\boldsymbol u,|\boldsymbol v|)\in\mathbb R^4\), which label the classes one-to-one, so it is a metric. For \(\varrho_3\), shifting both nodes by the same angle rotates \(\boldsymbol u\) and \(\boldsymbol v\) about the pole, which is an isometry of \(\mathbb R^6\). The minimum over a group of isometries satisfies the triangle inequality: pick the rotation that is optimal from 1 to 2, then the one optimal from 2 to 3. The Monte Carlo below agrees: neither ever violates the inequality.</p></div>
+
+<h2><span class="n">6</span>How often does the triangle inequality fail?</h2>
+<p>The paper notes that the set of violating triples has positive measure but is “likely small”, or the D criteria would not have worked in practice, and leaves estimating it as an open problem. Here is a rough empirical answer. Draw random triples of orbits from a population and count how often any ordering of the three violates the inequality. These numbers are our own experiment, not results from the paper, and they depend on the made-up populations.</p>
+<div class="card">
+  <div class="opts"><span class="lab">population</span>
+    <label class="chk"><input type="radio" name="pop" value="neo" checked> broad near-Earth-like</label>
+    <label class="chk"><input type="radio" name="pop" value="cluster"> families around a parent</label>
+    <label class="chk"><input type="radio" name="pop" value="flat"> coplanar, low e</label></div>
+  <div class="opts"><span class="lab">triples</span><select id="mcN"><option>5000</option><option selected>20000</option><option>100000</option></select>
+    <span class="lab">family spread</span><input id="mcS" type="range" min="0.02" max="0.5" step="0.01" value="0.15"><output id="omcS" class="small"></output>
+    <button id="mcGo">Run</button><span class="small" id="mcInfo"></span></div>
+  <p class="small" id="mcDesc" style="margin:4px 0"></p>
+  <table class="est" id="mcTab"></table>
+</div>
+<div class="callout"><p>For broad, unrelated orbits, \(D_{SH}\) fails for a fraction of a percent of triples. Among coplanar, low-eccentricity orbits, the regime of the counterexample, it fails for over 10%. \(D_D\) fails more often than \(D_{SH}\) for the broad and family populations; inside tight families, a few percent of its triples are inconsistent. The violations are modest (in these runs the excess is at most about 15% of the triangle’s perimeter), which is consistent with the D criteria having done their job on the close, eccentric orbits that meteor work deals with.</p></div>
+
+<h2><span class="n">7</span>The applications</h2>
+<p>The authors integrated orbits back in time with the Everhart method, including perturbations from all eight planets, and tracked each measure between suspected relatives.</p>
+<ul>
+<li><b>Quadrantid complex: comet 96P/Machholz 1 and asteroid 2003 EH1.</b> Today their orbits differ wildly (\(\omega\): 15° vs 171°, \(\Omega\): 94° vs 283°). Over ±14 kyr, both are “octuple Earth-crossers” whose \(\omega\) circulates with periods of about 7.9 and 8.5 kyr. All five measures tracked (\(D_{SH}\), \(D_D\), \(\varrho_1\), \(\varrho_2\), \(\varrho_5\)) bottom out together in <b>7415 BC</b> (the text misprints it as “7415 AD”; it also says “about 9.5 kyr ago”). The values are \(D_{SH}=0.029\), \(D_D=0.059\), \(\varrho_1=0.036\), \(\varrho_2=0.035\), \(\varrho_5=0.016\). Their reading: the comet and the asteroid are large fragments of one progenitor that split then, one still active, the other dormant.</li>
+<li><b>Taurid complex: comet 2P/Encke and asteroid 2004 TG10.</b> All four measures follow each other closely and reach about 0.02 in <b>2785 BC</b>. The paper puts the separation 3–6.5 kyr ago, most likely about 4.8 kyr ago.</li>
+</ul>
+<p class="small">Recomputing from the paper’s rounded tables of elements (the presets above) gives similar values. The exception is \(D_D\) for the Quadrantid pair: about 0.03 against the printed 0.059. Rounding cannot explain that gap, so the authors may have used a different convention for \(D_D\).</p>
+<p>The paper’s main empirical finding is that <b>every measure gave the same answer</b>. The orbits examined are close together and strongly eccentric, which is exactly where the old criteria behave well. Section 6 shows how small the violating set is in that regime.</p>
+
+<h2><span class="n">8</span>Takeaways</h2>
+<ul>
+<li><b>The classic criteria are pseudometrics.</b> They satisfy symmetry and positivity but not the triangle inequality. They are also undefined for circular orbits, and \(D_{SH}\) is undefined for opposite-direction coplanar ones.</li>
+<li><b>\(\varrho_2\) is the one to reach for.</b> It is Euclidean distance after embedding orbits as \((\sqrt p\,\hat{\boldsymbol h},\,e\sqrt p\,\hat{\boldsymbol p})\in\mathbb R^6\). It is a true metric, smooth everywhere, valid for hyperbolic orbits, and has no tunable weights. Because it is Euclidean, k-d trees and other fast neighbour searches apply directly.</li>
+<li><b>Use \(\varrho_3,\varrho_4,\varrho_5\) when angles precess,</b> to compare orbit classes that ignore the nodes, the pericentres, or both.</li>
+<li><b>Caveats.</b> The applications only cover the easy regime, so they cannot show the new metrics doing better. The \(0.2\) threshold was carried over from \(D_{SH}\) without recalibration, and since \(\varrho_2\) scales as \(\sqrt{p}\), the same cut means different things for near-Earth objects and trans-Neptunian objects. Like the D criteria, these are purely geometric distances between osculating orbits: they know nothing of dynamics or of orbit uncertainties.</li>
+</ul>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
