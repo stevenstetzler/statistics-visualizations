@@ -1,0 +1,936 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Which Variance-Stabilizing Transform</title>
+<!--KATEX-HEAD--><link rel="stylesheet" href="../dof/vendor/katex/katex.min.css">
+<script defer src="../dof/vendor/katex/katex.min.js"></script>
+<script defer src="../dof/vendor/katex/auto-render.min.js"></script><!--/KATEX-HEAD-->
+<style>
+/* Layout: data input, requirements checklist, then seven numbered steps (a real sequence), each a chart beside a plain-words reading. */
+:root{
+  --bg:#f6f7f9;--panel:#ffffff;--ink:#1c2230;--muted:#5b6475;--line:#dde1e8;--grid:#e9ecf1;--link:#1971c2;
+  --c-data:#2a78d6;--c-id:#7d8594;--c-sqrt:#eb6834;--c-log:#1baf7a;--c-recip:#6250d6;--c-arc:#e87ba4;
+  --ok:#1a7f37;--warn:#9a6700;--bad:#c62828;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12151b;--panel:#1a1d25;--ink:#e7eaf0;--muted:#98a2b3;--line:#2b3240;--grid:#262c38;--link:#4dabf7;
+  --c-data:#3987e5;--c-id:#8f98a8;--c-sqrt:#d95926;--c-log:#199e70;--c-recip:#9085e9;--c-arc:#d55181;
+  --ok:#3fb950;--warn:#e3a008;--bad:#f85149;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12151b;--panel:#1a1d25;--ink:#e7eaf0;--muted:#98a2b3;--line:#2b3240;--grid:#262c38;--link:#4dabf7;
+  --c-data:#3987e5;--c-id:#8f98a8;--c-sqrt:#d95926;--c-log:#199e70;--c-recip:#9085e9;--c-arc:#d55181;
+  --ok:#3fb950;--warn:#e3a008;--bad:#f85149;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--font)}
+.wrap{max-width:1120px;margin:0 auto;padding-block:28px 72px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.disclaimer{padding:8px 16px;font-size:13px;line-height:1.4;color:var(--muted);text-align:center;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--link) 7%,var(--bg))}
+nav.top a{color:var(--link);text-decoration:none;font-size:14px}
+h1{font-size:30px;line-height:1.15;letter-spacing:-.015em;margin:14px 0 8px;text-wrap:balance}
+h2{font-size:20px;margin:0;letter-spacing:-.01em;text-wrap:balance}
+h2.sec{margin:44px 0 8px}
+h3{font-size:15px;margin:0 0 2px}
+.lead{max-width:70ch;color:var(--muted);margin:0 0 16px}
+p,li{max-width:72ch}
+sub,sup{line-height:0}
+a{color:var(--link)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 16px}
+.box p{margin:6px 0}
+.steps-nav{display:flex;flex-wrap:wrap;gap:6px 14px;margin:14px 0 0;font-size:13px}
+.steps-nav a{text-decoration:none;color:var(--muted)}
+.steps-nav a b{color:var(--ink)}
+.steps-nav a:hover{color:var(--link)}
+
+/* data input */
+.ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:end}
+.ctl label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted);min-width:0}
+.ctl label span.v{color:var(--ink);font-variant-numeric:tabular-nums}
+select,input[type=number],textarea,button{font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+textarea{width:100%;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.4;resize:vertical}
+input[type=range]{width:150px;max-width:100%}
+button{cursor:pointer}
+button:hover{border-color:var(--c-data)}
+button.primary{background:var(--c-data);color:#fff;border-color:var(--c-data)}
+:focus-visible{outline:2px solid var(--c-data);outline-offset:2px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-bottom:10px}
+.seg label{display:block;padding:6px 14px;font-size:14px;color:var(--ink);cursor:pointer;background:var(--bg)}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg input:checked+span{font-weight:600}
+.seg label:has(input:checked){background:color-mix(in srgb,var(--c-data) 18%,var(--bg))}
+.seg label:has(input:focus-visible){outline:2px solid var(--c-data);outline-offset:-2px}
+.row2{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:end;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.msg{font-size:13px;margin:6px 0 0;max-width:none}
+.msg.bad{color:var(--bad)}
+
+/* requirements */
+.reqs{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.reqs li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:6px;align-items:start;max-width:none;font-size:14px}
+.reqs .ic{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;font-size:12px;font-weight:700;color:var(--panel);margin-top:1px}
+.reqs .ok .ic{background:var(--ok)}.reqs .warn .ic{background:var(--warn)}.reqs .bad .ic{background:var(--bad)}
+.reqs small{display:block;color:var(--muted);font-size:12.5px}
+
+/* steps */
+.step{display:grid;grid-template-columns:38px minmax(0,1fr);gap:0 14px;margin:30px 0 0}
+.num{width:36px;height:36px;border-radius:50%;background:var(--c-data);color:#fff;display:grid;place-items:center;font-weight:700;font-size:16px;font-variant-numeric:tabular-nums}
+.step .what{color:var(--muted);margin:4px 0 10px;max-width:74ch}
+.cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start}
+.cols.three{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:860px){.cols,.cols.three{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px 8px;min-width:0}
+.panel .cap{font-size:12.5px;color:var(--muted);margin:0 0 4px;max-width:none}
+.read{min-width:0}
+.read p{margin:0 0 8px}
+.read .look{border-left:3px solid var(--line);padding-left:10px;color:var(--muted);font-size:14px;margin:8px 0}
+.read .res{border-left:3px solid var(--c-data);padding-left:10px;margin:8px 0}
+.read b{font-weight:600}
+.chart{width:100%;position:relative}
+svg{display:block;overflow:visible}
+svg text{font-family:var(--font);fill:var(--muted);font-size:11px}
+svg text.strong{fill:var(--ink)}
+svg .gl{stroke:var(--grid);stroke-width:1}
+svg .ax{stroke:var(--line);stroke-width:1}
+.tbl{overflow-x:auto;margin:6px 0}
+table{border-collapse:collapse;font-size:13.5px;min-width:100%;background:var(--panel)}
+th,td{text-align:left;padding:6px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:11.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;margin:2px 0 6px}
+.key i{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:5px}
+.bars{display:grid;gap:7px;margin:8px 0}
+.bar{display:grid;grid-template-columns:minmax(0,140px) minmax(0,1fr) 46px;gap:8px;align-items:center;font-size:13px}
+.bar .lab small{display:block;color:var(--muted);font-size:11.5px}
+.bar .track{height:12px;background:var(--grid);border-radius:3px;overflow:hidden}
+.bar .fill{height:100%;min-width:2px;border-radius:0 3px 3px 0}
+.bar .pct{text-align:right;font-variant-numeric:tabular-nums}
+.bar.na{opacity:.45}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:10px;color:var(--panel)}
+.pill.ok{background:var(--ok)}.pill.warn{background:var(--warn)}.pill.bad{background:var(--bad)}
+.concl{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--c-data);border-radius:8px;padding:14px 18px;margin-top:10px}
+.concl h3{font-size:17px;margin-bottom:6px}
+.concl ul{margin:6px 0 10px;padding-left:20px}
+.concl li{margin-bottom:6px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 28px}
+@media (max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.two ul{margin:6px 0 0;padding-left:20px}
+.two li{margin-bottom:8px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.eq{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 11px;display:block;overflow-x:auto;margin:6px 0;max-width:none;white-space:pre-wrap}
+.math th{text-transform:none;letter-spacing:0;font-size:13px;color:var(--ink)}.math p,#tune p{overflow-x:auto;overflow-y:hidden}#tune .katex-display{overflow-x:auto;overflow-y:hidden;margin:8px 0}.math h3{margin:14px 0 4px;font-size:15px}.math .katex-display{margin:8px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}.math .katex{font-size:1.08em}.math p,.math li{max-width:78ch}.math ul{margin:4px 0 8px;padding-left:20px}
+</style>
+</head>
+<body>
+<aside class="disclaimer" role="note">These are experimental learning materials generated with Claude code or another AI model. They are what I tried to get AI to teach me about, using a visualization to prove a point.</aside>
+<div class="wrap">
+<nav class="top"><a href="../index.html">← Statistics visualizations</a></nav>
+<h1>Which variance-stabilizing transformation does my data call for?</h1>
+<p class="lead">Give this page a list of (x, y) pairs, or let it make some. It walks through the checks, one step at a time, and ends with advice on how to treat the scatter in your data.</p>
+
+<div class="box">
+  <b>The idea in plain words.</b>
+  <p>Some data have a problem: the <em>bigger</em> the values, the <em>noisier</em> they are. Think of weighing things: a feather is off by a hair, a truck is off by a lot. Many statistics tools assume the noise is the same size everywhere. If it is not, we can often fix that by re-scaling y with a function such as the square root or the log. That is a <b>variance-stabilizing transformation</b>. The steps below figure out which one, if any, your data need.</p>
+</div>
+<div class="steps-nav" aria-label="Steps">
+  <a href="#s0"><b>0</b> Get data</a><a href="#s1"><b>1</b> Plot</a><a href="#s2"><b>2</b> Leftovers</a><a href="#s3"><b>3</b> Bin</a><a href="#s4"><b>4</b> Spread vs level</a><a href="#s5"><b>5</b> Box–Cox</a><a href="#s6"><b>6</b> Check</a><a href="#s7"><b>7</b> Conclusion</a><a href="#s8"><b>8</b> The math</a>
+</div>
+
+<!-- Step 0 -->
+<section id="s0" style="margin-top:26px">
+  <h2>Step 0. Get some data</h2>
+  <p class="what" style="color:var(--muted);margin:4px 0 10px">Either make a sample from a known recipe (so you can see whether the method finds the right answer), or paste your own.</p>
+  <div class="cols">
+    <div class="box">
+      <div class="seg" role="radiogroup" aria-label="Data source">
+        <label><input type="radio" name="src" value="gen" checked><span>Generate a sample</span></label>
+        <label><input type="radio" name="src" value="paste"><span>Paste my own x, y</span></label>
+      </div>
+      <div id="genbox">
+        <div class="ctl">
+          <label for="fam">Recipe for the noise
+            <select id="fam">
+              <option value="lognormal" selected>Percent error (SD ∝ mean)</option>
+              <option value="poisson">Counts (Poisson, Var ∝ mean)</option>
+              <option value="normal">Same noise everywhere</option>
+              <option value="recip">Noise grows as mean² (1/y is the stable scale)</option>
+              <option value="binom">Proportions (out of 40)</option>
+            </select>
+          </label>
+          <label for="N">Number of points N <span class="v" id="oN"></span><input id="N" type="range" min="10" max="400" step="5" value="150"></label>
+          <label for="slope" id="slopelab">How fast the average rises with x <span class="v" id="oS"></span><input id="slope" type="range" min="0.2" max="20" step="0.2" value="9"></label>
+          <label for="seed">Seed<input id="seed" type="number" value="7" min="1" max="99999" style="width:80px"></label>
+          <button id="resample" type="button">New sample</button>
+        </div>
+        <p class="msg" style="color:var(--muted)">The true average is a straight line, μ(x) = 10 + slope · x for x from 0 to 10 (for proportions: 5% rising to 95%).</p>
+      </div>
+      <div id="pastebox" hidden>
+        <label for="paste" style="font-size:12px;color:var(--muted)">One pair per line, "x, y". Commas, spaces or tabs all work. A header line is skipped.</label>
+        <textarea id="paste" rows="7" spellcheck="false"></textarea>
+        <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button id="usepaste" type="button" class="primary">Analyze these data</button></div>
+        <p class="msg" id="pmsg" aria-live="polite"></p>
+      </div>
+      <div class="row2">
+        <label for="deg" style="font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:3px">Shape of the average
+          <select id="deg"><option value="1" selected>Straight line</option><option value="2">Curve (quadratic)</option></select></label>
+        <label for="bins" style="font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:3px">Number of bins (step 3)
+          <select id="bins"><option value="0" selected>Automatic</option></select></label>
+      </div>
+    </div>
+    <div class="box">
+      <b>Does your data meet the requirements?</b>
+      <ul class="reqs" id="reqs"></ul>
+      <p class="msg" style="color:var(--muted)">Also assumed, but not checkable here: the points are independent of each other, and there are no wild outliers.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Step 1 -->
+<section class="step" id="s1">
+  <div class="num">1</div>
+  <div>
+    <h2>Plot the data</h2>
+    <p class="what">Always start by looking. Draw x against y and fit the simplest line (or curve) through the cloud. The line is our guess for the <em>average</em> y at each x.</p>
+    <div class="cols">
+      <div class="panel"><p class="cap">Dots are your data. The dark line is the fitted average.</p><div class="chart" id="c1"></div></div>
+      <div class="read" id="r1"></div>
+    </div>
+  </div>
+</section>
+
+<!-- Step 2 -->
+<section class="step" id="s2">
+  <div class="num">2</div>
+  <div>
+    <h2>Look at what the line leaves over</h2>
+    <p class="what">The <b>residual</b> (leftover) of a dot is how far it sits above or below the line. If the noise is the same everywhere, plotting leftovers against the line's height gives a flat horizontal band. A fan or funnel, narrow on the left and wide on the right, means the noise grows with the level.</p>
+    <div class="cols">
+      <div class="panel"><p class="cap">Each dot: its leftover (up/down) against the fitted value at that dot (left/right). The fitted value is the y the line predicts there..</p><div class="chart" id="c2"></div></div>
+      <div class="read" id="r2"></div>
+    </div>
+  </div>
+</section>
+
+<!-- Step 3 -->
+<section class="step" id="s3">
+  <div class="num">3</div>
+  <div>
+    <h2>Sort the dots into bins and measure the noise in each</h2>
+    <p class="what">You cannot see how spread out data are from one dot. So we line the dots up from lowest to highest <b>fitted value</b> (the y the line predicts) and cut them into <b>bins</b> with the same number of dots in each. In every bin we measure the typical size of the leftovers (the root-mean-square, or "spread"). If you took repeated measurements at the same x values, those repeats could be your bins instead.</p>
+    <div class="cols">
+      <div class="panel"><p class="cap">Dashed lines separate the bins. Each box shows ± one spread around zero.</p><div class="chart" id="c3"></div></div>
+      <div class="read" id="r3"></div>
+    </div>
+  </div>
+</section>
+
+<!-- Step 4 -->
+<section class="step" id="s4">
+  <div class="num">4</div>
+  <div>
+    <h2>Does the spread grow with the level? Draw the spread–level plot</h2>
+    <p class="what">One dot per bin: the bin's average level against its spread, both on log scales. On log scales, "spread is proportional to level raised to a power b" becomes a straight line whose steepness is b. We fit that line, and also try five specific rules to see which one the dots follow best.</p>
+    <div class="key">
+      <span><i style="border-color:var(--c-id)"></i>constant → none</span>
+      <span><i style="border-color:var(--c-sqrt)"></i>SD ∝ √level → √y</span>
+      <span><i style="border-color:var(--c-log)"></i>SD ∝ level → log y</span>
+      <span><i style="border-color:var(--c-recip)"></i>SD ∝ level² → 1/y</span>
+      <span><i style="border-color:var(--c-arc)"></i>proportions → arcsin √p</span>
+    </div>
+    <div class="cols">
+      <div class="panel"><p class="cap" id="cap4">Blue dots are the bins. The shaded band is the 95% range for the fitted slope. The thick colored line is the best rule.</p><div class="chart" id="c4"></div></div>
+      <div class="read" id="r4"></div>
+    </div>
+  </div>
+</section>
+
+<!-- Step 5 -->
+<section class="step" id="s5">
+  <div class="num">5</div>
+  <div>
+    <h2>Cross-check with the Box–Cox test</h2>
+    <p class="what"><b>λ (lambda)</b> is a dial for re-scaling y. Raise every y to the power λ: λ = 1 leaves y alone, λ = ½ is the square root, λ = 0 means the log, λ = −1 is 1/y. Box–Cox tries every setting of the dial and gives each one a score for "does the noise look equal-sized and bell-shaped after this re-scaling?" It does this without bins, so it is an independent second opinion.</p>
+    <div class="cols">
+      <div class="panel"><p class="cap">Score against λ. Higher is better. The peak is the best λ. Settings above the dashed line cannot be ruled out at 95%. The black diamond is the answer from step 4.</p><div class="chart" id="c5"></div></div>
+      <div class="read" id="r5"></div>
+    </div>
+    <div class="box" id="tune" style="margin-top:14px">
+      <b>Tune what the λ score cares about</b>
+      <p>Box–Cox's score is really the sum of three parts, and you can weigh each one yourself:</p>
+      <ul style="margin:4px 0 8px;padding-left:20px">
+        <li><b>Normality and overall fit</b> \(\ell_{\text{ref}}\): how well a Gaussian with a free average and a free spread in each bin of x fits y. This is also where the Jacobian term lives.</li>
+        <li><b>Linearity</b> \(L_{\text{lin}}\le0\): how much worse your line (or curve) fits than a very flexible curve. It is 0 when the line is as good.</li>
+        <li><b>Constant spread</b> \(L_{\text{var}}\le0\): how unequal the bin variances are. It is 0 when they are all equal.</li>
+      </ul>
+      $$J_w(\lambda)=w_{\text{norm}}\,\ell_{\text{ref}}(\lambda)+w_{\text{lin}}\,L_{\text{lin}}(\lambda)+w_{\text{var}}\,L_{\text{var}}(\lambda)$$
+      <p>With all three weights equal to 1 this is exactly the Box–Cox score (section 8.5 has the algebra). Setting a weight to 0 turns that goal off.</p>
+      <div class="ctl" style="margin:8px 0">
+        <label for="wn">Normality <span class="v" id="own"></span><input id="wn" type="range" min="0" max="3" step="0.1" value="1"></label>
+        <label for="wl">Linearity <span class="v" id="owl"></span><input id="wl" type="range" min="0" max="3" step="0.1" value="1"></label>
+        <label for="wv">Constant spread <span class="v" id="owv"></span><input id="wv" type="range" min="0" max="3" step="0.1" value="1"></label>
+        <button type="button" id="pbc">Box–Cox (1, 1, 1)</button>
+        <button type="button" id="pvar">Spread only (0, 0, 1)</button>
+        <button type="button" id="plin">Linearity only (0, 1, 0)</button>
+        <button type="button" id="pnorm">Normality only (1, 0, 0)</button>
+      </div>
+      <div class="ctl" style="margin:0 0 8px"><label for="lintype">How to measure linearity
+        <select id="lintype"><option value="lr" selected>Likelihood ratio (what Box–Cox uses)</option><option value="alt">Share of the signal that is curved</option></select></label></div>
+      <p style="font-size:13px;color:var(--muted);margin:0 0 6px;max-width:80ch">The likelihood-ratio version compares the curve's misfit to the <em>noise</em>, so a λ that buries the signal in noise can hide curvature. The “share of the signal” version compares it to the signal, so it cannot be gamed that way, but it is not part of the exact Box–Cox identity.</p>
+      <div class="key" id="tkey"></div>
+      <div class="cols">
+        <div class="panel"><p class="cap">Each colored curve is one goal's weighted complaint at each λ (0 = that goal is happiest). The blue curve is the weighted total.</p><div class="chart" id="c5b"></div></div>
+        <div class="read" id="r5b"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Step 6 -->
+<section class="step" id="s6">
+  <div class="num">6</div>
+  <div>
+    <h2>Apply the transformation and check that it worked</h2>
+    <p class="what">Re-scale y, fit the line again, and repeat steps 2 and 3 on the new leftovers. If the transformation did its job, the band is flat and the bins have the same spread. A good habit is to prefer an easy value like 0, ½ or 1 when it is inside the Box–Cox range.</p>
+    <div class="ctl" style="margin-bottom:10px">
+      <label for="tr">Transformation to try
+        <select id="tr">
+          <option value="rec" selected>Recommended</option><option value="none">None (λ = 1)</option><option value="sqrt">√y (λ = ½)</option><option value="log">log y (λ = 0)</option><option value="recip">1/y (λ = −1)</option><option value="arc">arcsin √p (proportions)</option><option value="pow">Other λ…</option>
+        </select></label>
+      <label for="lam" id="lamlab" hidden>λ<input id="lam" type="number" step="0.1" value="0.3" style="width:80px"></label>
+    </div>
+    <div class="cols three" style="margin-bottom:14px">
+      <div class="panel"><p class="cap">Before: y against x (the plot from step 1).</p><div class="chart" id="c6s0"></div></div>
+      <div class="panel"><p class="cap" id="cap6s">After: transformed y against x.</p><div class="chart" id="c6s1"></div></div>
+    </div>
+    <p class="note" id="note6" style="font-size:14px;color:var(--ink);margin:0 0 14px;max-width:78ch"></p>
+    <div class="cols three">
+      <div class="panel"><p class="cap">Before: leftovers on the original scale.</p><div class="chart" id="c6a"></div></div>
+      <div class="panel"><p class="cap" id="cap6b">After: leftovers on the transformed scale.</p><div class="chart" id="c6b"></div></div>
+    </div>
+    <div class="cols" style="margin-top:14px">
+      <div class="panel"><p class="cap">Spread in each bin, relative to the typical bin (log scale, 1 = typical). Flat means the noise is equal everywhere.</p><div class="chart" id="c6c"></div></div>
+      <div class="read" id="r6"></div>
+    </div>
+  </div>
+</section>
+
+<!-- Step 7 -->
+<section class="step" id="s7">
+  <div class="num">7</div>
+  <div>
+    <h2>Conclusion: how to treat the scatter in your data</h2>
+    <div class="concl" id="r7"></div>
+  </div>
+</section>
+
+<!-- Step 8 -->
+<section class="step" id="s8">
+  <div class="num">8</div>
+  <div>
+    <h2>The math behind the fits: E[y | x] and Var[y | x]</h2>
+    <p class="what">The page is estimating two functions of x: the average, E[y | x], and the variance, Var[y | x]. This section writes out how each one was fitted and what Box–Cox says about them, with numbers from your data.</p>
+    <div class="box math" id="r8"></div>
+  </div>
+</section>
+
+<h2 class="sec">When is this useful?</h2>
+<div class="two">
+  <div>
+    <h3>Use it to…</h3>
+    <ul>
+      <li><b>Choose the scale before OLS, ANOVA or a t-test.</b> They assume equal noise on the scale you analyze. A funnel in the residual plot is the cue.</li>
+      <li><b>Pick a model family.</b> Slope b ≈ ½ points to Poisson-like noise, b ≈ 1 to a gamma or lognormal model, proportions to a binomial one. You may then fit a GLM instead of transforming.</li>
+      <li><b>Make plots and distances fair.</b> Heatmaps, PCA and clustering of counts (RNA-seq, photon counts, image pixels) let high-level rows dominate until the noise is stabilized. Astronomers use magnitudes (log flux) for the same reason.</li>
+      <li><b>Compare groups on one yardstick.</b> After stabilizing, one pooled SD describes every group, so intervals and power calculations are consistent.</li>
+      <li><b>Choose weights.</b> On the original scale, weighted least squares with weights ∝ 1/level<sup>2b</sup> uses the same b.</li>
+    </ul>
+  </div>
+  <div>
+    <h3>Be careful when…</h3>
+    <ul>
+      <li><b>The averages barely differ.</b> Without a wide range of levels, every rule fits equally well. Step 0 will warn you.</li>
+      <li><b>There is a noise floor plus percent error.</b> The spread–level dots then bend: flat at low levels and rising at high levels. No single power fits; look at asinh or a generalized log.</li>
+      <li><b>Counts are small or have many zeros.</b> A Poisson or negative-binomial GLM is usually better than transforming.</li>
+      <li><b>You need the average on the original scale.</b> Back-transforming gives medians, not means, unless corrected.</li>
+      <li><b>The line is the wrong shape.</b> A curved relationship fitted with a straight line leaves leftovers that look like noise. Fix the average first.</li>
+      <li><b>Noise depends on something other than the level</b>, such as time or batch. Transforming does not fix that.</li>
+    </ul>
+  </div>
+</div>
+</div>
+
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const sdev=a=>{if(a.length<2)return 0;const m=mean(a);return Math.sqrt(a.reduce((s,x)=>s+(x-m)*(x-m),0)/(a.length-1))};
+
+/* ---------- random numbers ---------- */
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let U=rng(1),spare=null;
+function N(){if(spare!==null){const s=spare;spare=null;return s}let u=0;while(!u)u=U();const v=U(),r=Math.sqrt(-2*Math.log(u));spare=r*Math.sin(2*Math.PI*v);return r*Math.cos(2*Math.PI*v)}
+function pois(mu){let tot=0;while(mu>0){const c=Math.min(mu,15);mu-=c;const L=Math.exp(-c);let k=0,p=1;do{k++;p*=U()}while(p>L);tot+=k-1}return tot}
+function binom(n,p){let s=0;for(let i=0;i<n;i++)if(U()<p)s++;return s}
+
+/* ---------- generating recipes: true average mu(x), x in [0,10] ---------- */
+const NB=40;
+const FAMS={
+  normal:   {mu:(x,s)=>10+s*x, setup:(s)=>({sd:0.15*(10+5*s)}),  draw:(mu,p)=>mu+p.sd*N(), truth:'none'},
+  poisson:  {mu:(x,s)=>10+s*x, setup:()=>({}),                  draw:mu=>pois(mu), truth:'sqrt'},
+  lognormal:{mu:(x,s)=>10+s*x, setup:()=>({}),                  draw:mu=>mu*Math.exp(0.3*N()-0.045), truth:'log'},
+  recip:    {mu:(x,s)=>1/(0.1*(1-(1-1/(1+s))*x/10)), setup:(s)=>({tau:0.02/(1+s),mx:10*(1+s)}), draw:(mu,p)=>1/Math.max(1/mu+p.tau*N(),0.05/p.mx), truth:'recip'},
+  binom:    {mu:(x)=>0.05+0.09*x, setup:()=>({}),               draw:mu=>binom(NB,mu)/NB, truth:'arc'}
+};
+const TNAME={none:'no transformation (λ = 1)',sqrt:'√y (λ = ½)',log:'log y (λ = 0)',recip:'1/y (λ = −1)',arc:'arcsin √p',pow:'a power of y'};
+const COL={none:'--c-id',sqrt:'--c-sqrt',log:'--c-log',recip:'--c-recip',arc:'--c-arc',pow:'--c-data'};
+const CANDS=[
+  {id:'none', name:'Constant noise',   sub:'SD ∝ level⁰ → none',      lnh:x=>0},
+  {id:'sqrt', name:'SD ∝ √level',      sub:'Var ∝ level → √y',        lnh:x=>0.5*x},
+  {id:'log',  name:'SD ∝ level',       sub:'constant % error → log y',lnh:x=>x},
+  {id:'recip',name:'SD ∝ level²',      sub:'Var ∝ level⁴ → 1/y',      lnh:x=>2*x},
+  {id:'arc',  name:'Var ∝ μ(1−μ)',     sub:'proportions → arcsin √p', lnh:null}
+];
+
+/* ---------- number formatting ---------- */
+const num=(v,d=2)=>{const r=Math.round(v*Math.pow(10,d))/Math.pow(10,d);return (Object.is(r,-0)?0:r).toString().replace('-','−')};
+const f3=v=>{const a=Math.abs(v);const s=a>=1000?v.toFixed(0):a>=100?v.toFixed(0):a>=10?v.toFixed(1):a>=1?v.toFixed(2):a===0?'0':v.toPrecision(2);return s.replace(/(\.\d*?)0+$/,'$1').replace(/\.$/,'').replace('-','−')};
+const fx=v=>v>=100?v.toFixed(0):v>=10?v.toFixed(1):v.toFixed(2);
+
+/* ---------- linear algebra: least squares with a polynomial mean ---------- */
+function invert(A){
+  const n=A.length,M=A.map((r,i)=>r.concat(Array.from({length:n},(_,j)=>i===j?1:0)));
+  for(let c=0;c<n;c++){
+    let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;
+    [M[c],M[p]]=[M[p],M[c]];const d=M[c][c]||1e-12;
+    for(let j=0;j<2*n;j++)M[c][j]/=d;
+    for(let r=0;r<n;r++)if(r!==c){const f=M[r][c];if(f)for(let j=0;j<2*n;j++)M[r][j]-=f*M[c][j]}
+  }
+  return M.map(r=>r.slice(n));
+}
+function makeOLS(x,deg){
+  const n=x.length,p=deg+1,xm=mean(x),xs=sdev(x)||1;
+  const Bm=x.map(v=>{const u=(v-xm)/xs,r=[1];for(let d=1;d<=deg;d++)r.push(r[d-1]*u);return r});
+  const A=Array.from({length:p},()=>new Array(p).fill(0));
+  Bm.forEach(r=>{for(let i=0;i<p;i++)for(let j=0;j<p;j++)A[i][j]+=r[i]*r[j]});
+  const inv=invert(A);
+  function fit(z){
+    const t=new Array(p).fill(0);Bm.forEach((r,i)=>{for(let j=0;j<p;j++)t[j]+=r[j]*z[i]});
+    const beta=inv.map(row=>row.reduce((s,v,j)=>s+v*t[j],0));
+    const fitted=Bm.map(r=>r.reduce((s,v,j)=>s+v*beta[j],0));
+    const res=z.map((v,i)=>v-fitted[i]);
+    const rss=res.reduce((s,v)=>s+v*v,0);
+    return{beta,fitted,res,rss,sigma2:rss/Math.max(1,n-p)};
+  }
+  return{fit,inv,p,xm,xs};
+}
+
+/* ---------- binning and trend ---------- */
+function makeBins(fitted,res,B){
+  const n=fitted.length,order=fitted.map((_,i)=>i).sort((a,b)=>fitted[a]-fitted[b]);
+  const base=Math.floor(n/B),extra=n%B,bins=[];let pos=0;
+  for(let b=0;b<B;b++){
+    const sz=base+(b<extra?1:0),idx=order.slice(pos,pos+sz);pos+=sz;
+    const fv=idx.map(i=>fitted[i]);
+    bins.push({idx,nb:sz,lo:Math.min(...fv),hi:Math.max(...fv),mu:mean(fv),rms:Math.max(1e-12,Math.sqrt(mean(idx.map(i=>res[i]*res[i]))))});
+  }
+  return bins;
+}
+function trend(bins){
+  const B=bins.length,ls=bins.map(b=>Math.log(b.rms)),xi=bins.map((_,i)=>i);
+  const mx=mean(xi),ml=mean(ls),Sxx=xi.reduce((s,a)=>s+(a-mx)*(a-mx),0);
+  const slope=xi.reduce((s,a,i)=>s+(a-mx)*(ls[i]-ml),0)/Sxx;
+  const sse=xi.reduce((s,a,i)=>{const r=ls[i]-(ml+slope*(a-mx));return s+r*r},0);
+  const nbMin=Math.min(...bins.map(b=>b.nb)),sTh=Math.sqrt(1/(2*nbMin)),sEmp=B>2?Math.sqrt(sse/(B-2)):sTh;
+  const se=Math.max(sTh,sEmp)/Math.sqrt(Sxx),span=B-1;
+  return{slope,se,factor:Math.exp(slope*span),flo:Math.exp((slope-1.96*se)*span),fhi:Math.exp((slope+1.96*se)*span),flat:Math.abs(slope)<1.96*se,rel:ls.map(q=>q-ml)};
+}
+
+/* ---------- data ---------- */
+let D={x:[],y:[]},S=null;
+function modeGen(){return document.querySelector('input[name=src]:checked').value==='gen'}
+function generate(){
+  const fam=FAMS[$('fam').value],n=+$('N').value,s=+$('slope').value;
+  U=rng(+$('seed').value||1);spare=null;
+  const p=fam.setup(s),xs=[];for(let i=0;i<n;i++)xs.push(10*U());xs.sort((a,b)=>a-b);
+  D={x:xs,y:xs.map(x=>fam.draw(fam.mu(x,s),p))};
+  $('paste').value='x, y\n'+D.x.map((x,i)=>x.toFixed(3)+', '+(+D.y[i].toPrecision(6))).join('\n');
+}
+function parsePaste(){
+  const lines=$('paste').value.split(/\r?\n/),x=[],y=[];let bad=0;
+  lines.forEach(l=>{l=l.trim();if(!l)return;const t=l.split(/[,\s;]+/).filter(Boolean).map(Number);if(t.length>=2&&isFinite(t[0])&&isFinite(t[1])){x.push(t[0]);y.push(t[1])}else if(x.length)bad++});
+  if(x.length<6){return{err:'Found only '+x.length+' usable (x, y) rows. Need at least 6, and 30 or more is better.'}}
+  if(new Set(x).size<3)return{err:'x needs at least 3 different values.'};
+  const o=x.map((_,i)=>i).sort((a,b)=>x[a]-x[b]);
+  return{x:o.map(i=>x[i]),y:o.map(i=>y[i]),bad};
+}
+
+/* ---------- analysis ---------- */
+function mkT(id,lam){
+  if(id==='arc')return{id,lam:null,label:TNAME.arc,g:y=>Math.asin(Math.sqrt(Math.min(1,Math.max(0,y))))};
+  const L=id==='none'?1:id==='sqrt'?0.5:id==='log'?0:id==='recip'?-1:lam;
+  const g=L===1?(y=>y):L===0?Math.log:(y=>(Math.pow(y,L)-1)/L);
+  return{id,lam:L,g,label:id==='pow'?'y to the power '+num(L,2):TNAME[id]};
+}
+function run(){
+  const x=D.x,y=D.y,n=x.length,deg=+$('deg').value;
+  const mn=Math.min(...y);let shift=0;
+  if(mn<=0){const pos=y.filter(v=>v>0);shift=(pos.length?Math.min(...pos):1)/2-mn}
+  const yp=y.map(v=>v+shift),ols=makeOLS(x,deg),f0=ols.fit(y);
+  const Bsel=+$('bins').value,B=Bsel||Math.max(3,Math.min(10,Math.floor(n/10)));
+  const bins=makeBins(f0.fitted,f0.res,Math.min(B,Math.floor(n/2)));
+  const tr0=trend(bins);
+  /* spread-level */
+  const valid=bins.every(b=>b.mu>0);
+  let sl=null;
+  if(valid){
+    const k=bins.length,xl=bins.map(b=>Math.log(b.mu)),vl=bins.map(b=>Math.log(b.rms));
+    const mx=mean(xl),mv=mean(vl),Sxx=xl.reduce((s,a)=>s+(a-mx)*(a-mx),0)||1e-9;
+    const b=xl.reduce((s,a,i)=>s+(a-mx)*(vl[i]-mv),0)/Sxx;
+    const sse=xl.reduce((s,a,i)=>{const r=vl[i]-(mv+b*(a-mx));return s+r*r},0);
+    const nbMin=Math.min(...bins.map(q=>q.nb)),nbAvg=mean(bins.map(q=>q.nb)),sTh=Math.sqrt(1/(2*nbMin)),sEmp=k>2?Math.sqrt(sse/(k-2)):sTh;
+    const se=Math.max(sTh,sEmp)/Math.sqrt(Sxx);
+    const arcOK=bins.every(q=>q.mu<1)&&y.every(v=>v>=0&&v<=1);
+    const cands=CANDS.map(c=>{
+      if(c.id==='arc'&&!arcOK)return{...c,ok:false};
+      const lnh=c.id==='arc'?bins.map(q=>0.5*Math.log(q.mu*(1-q.mu))):xl.map(c.lnh);
+      const r=vl.map((v,i)=>v-lnh[i]),cc=mean(r),s=r.reduce((t,q)=>t+(q-cc)*(q-cc),0);
+      return{...c,ok:true,cc,sse:s,rms:Math.sqrt(s/k)};
+    });
+    const okc=cands.filter(c=>c.ok),smin=Math.min(...okc.map(c=>c.sse));let tot=0;
+    okc.forEach(c=>{c.w=Math.exp(-(c.sse-smin)*nbAvg);tot+=c.w});okc.forEach(c=>c.share=c.w/tot);
+    sl={xl,vl,mx,mv,b,se,lo:b-1.96*se,hi:b+1.96*se,cands,best:okc.reduce((p,c)=>c.share>p.share?c:p),sTh,arcOK};
+  }
+  /* Box-Cox on the regression */
+  const sumLog=yp.reduce((s,q)=>s+Math.log(q),0),lams=[],ll=[];
+  for(let L=-3;L<=3.0001;L+=0.05){
+    const lam=Math.abs(L)<1e-9?0:L,t=q=>lam===0?Math.log(q):(Math.pow(q,lam)-1)/lam;
+    const r=ols.fit(yp.map(t));lams.push(lam);ll.push(-(n/2)*Math.log(r.rss/n)+(lam-1)*sumLog);
+  }
+  const lmax=Math.max(...ll),ih=ll.indexOf(lmax),cut=lmax-1.92,ins=ll.map(q=>q>=cut);
+  let iLo=ih,iHi=ih;while(iLo>0&&ins[iLo-1])iLo--;while(iHi<ll.length-1&&ins[iHi+1])iHi++;
+  const bc={lams,raw:ll,ll:ll.map(q=>q-lmax),lhat:lams[ih],lo:lams[iLo],hi:lams[iHi],loOpen:iLo===0,hiOpen:iHi===ll.length-1};
+  /* recommendation */
+  let rec;
+  const allProp=y.every(v=>v>=0&&v<=1);
+  if(sl&&sl.best.id==='arc'&&sl.best.share>=0.6)rec=mkT('arc');
+  else{
+    const inBC=q=>q>=bc.lo-1e-9&&q<=bc.hi+1e-9,inSL=q=>sl&&q>=1-sl.hi-1e-9&&q<=1-sl.lo+1e-9;
+    const mid=sl?(bc.lhat+(1-sl.b))/2:bc.lhat;
+    const std=[[1,'none'],[0.5,'sqrt'],[0,'log'],[-1,'recip']].map(([q,id])=>({q,id,sc:(inBC(q)&&(!sl||inSL(q))?2:(inBC(q)||inSL(q))?1:0)})).filter(c=>c.sc>0)
+      .sort((a,b)=>b.sc-a.sc||Math.abs(a.q-mid)-Math.abs(b.q-mid));
+    rec=std.length?mkT(std[0].id):mkT('pow',Math.round(mid*10)/10);
+  }
+  S={n,deg,ols,shift,yp,f0,bins,tr0,sl,bc,rec,valid,allProp,sumLog};
+  decompose();checks();pickTransform();
+}
+function pickTransform(){
+  const v=$('tr').value;$('lamlab').hidden=v!=='pow';
+  S.T=v==='rec'?S.rec:mkT(v,+$('lam').value);
+  const T=S.T,z=(T.id==='arc'?S.f0.fitted.map((_,i)=>D.y[i]):S.yp).map(T.g);
+  const f1=S.ols.fit(z);
+  S.after={z,f1,bins:makeBins(f1.fitted,f1.res,S.bins.length)};
+  S.after.tr=trend(S.after.bins);
+}
+
+/* ---------- requirements checklist ---------- */
+function checks(){
+  const L=[],n=S.n,bins=S.bins,nbMin=Math.min(...bins.map(b=>b.nb));
+  const add=(st,t,d)=>L.push({st,t,d});
+  add(n>=50?'ok':n>=30?'warn':'bad','Sample size: '+n+' points','Want at least 30; 50 or more is comfortable. With fewer, the spread in each bin is too noisy to read.');
+  add(nbMin>=8?'ok':nbMin>=5?'warn':'bad','Points per bin: '+nbMin+(bins.length>1?' (in '+bins.length+' bins)':''),'Aim for 8 or more per bin. A spread measured from 8 dots is only good to about ±25%; from 3 dots, about ±50%.');
+  add(bins.length>=5?'ok':bins.length>=4?'warn':'bad','Number of bins: '+bins.length,'Want 5 or more so you can see a trend, not just two points.');
+  if(S.valid){const r=bins[bins.length-1].mu/bins[0].mu;
+    add(r>=3?'ok':r>=1.5?'warn':'bad','Range of the average: highest is ×'+fx(r)+' the lowest','Want at least ×3. If the average barely changes, the spread has nothing to track and every rule fits equally well.');
+  }else add('bad','Range of the average: some fitted values are zero or negative','The log-log plot in step 4 needs positive levels, so it is skipped. Box–Cox in step 5 still works.');
+  const mn=Math.min(...D.y);
+  add(mn>0?'ok':'warn',mn>0?'All y values are positive':'Some y values are zero or negative','Log, 1/y and Box–Cox need y > 0.'+(mn>0?'':' Here all y were shifted up by '+f3(S.shift)+' for steps 5 and 6. A shifted log is a different model, so be cautious.'));
+  if(S.n>=6){
+    const o2=makeOLS(D.x,2),r2=o2.fit(D.y),t=r2.beta[2]/Math.sqrt(r2.sigma2*o2.inv[2][2]);
+    if(S.deg===1)add(Math.abs(t)>3?'warn':'ok',Math.abs(t)>3?'The average looks curved, not straight':'A straight line fits the average well','A bent relationship fitted by a straight line leaves leftovers that look like extra noise. '+(Math.abs(t)>3?'Switch "Shape of the average" to Curve, then re-read the steps.':'(Check: curve term z-score '+num(t,1)+'.)'));
+    else add('ok','Using a curved average','Make sure the curve is really needed, otherwise it can soak up noise.');
+  }
+  S.reqs=L;
+  $('reqs').innerHTML=L.map(q=>'<li class="'+q.st+'"><span class="ic" aria-hidden="true">'+(q.st==='ok'?'✓':q.st==='warn'?'!':'✕')+'</span><span><b>'+q.t+'</b> <span class="sr" style="position:absolute;left:-9999px">'+(q.st==='ok'?'(passes)':q.st==='warn'?'(warning)':'(fails)')+'</span><small>'+q.d+'</small></span></li>').join('');
+}
+
+/* ---------- chart helpers ---------- */
+function niceTicks(lo,hi,n){const span=hi-lo,raw=span/n,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p;const st=(f<1.5?1:f<3?2:f<7?5:10)*p;const t=[];for(let q=Math.ceil(lo/st-1e-9)*st;q<=hi+1e-9;q+=st)t.push(+q.toPrecision(12));return t}
+function logTicks(lo,hi){
+  const dec=Math.log10(hi/lo),mults=dec>2.2?[1]:dec>0.9?[1,2,5]:[1,2,3,4,5,6,8];
+  let t=[];
+  const gen=ms=>{const o=[];for(let d=Math.floor(Math.log10(lo))-1;d<=Math.ceil(Math.log10(hi));d++)for(const m of ms){const q=m*Math.pow(10,d);if(q>=lo*0.999&&q<=hi*1.001)o.push(q)}return o};
+  t=gen(mults);if(t.length<2)t=gen([1,1.5,2,2.5,3,4,5,6,8]);
+  return t;
+}
+const W=el=>Math.max(150,Math.floor(el.clientWidth||320));
+let uid=0;
+function chart(el,h,o){
+  const mg=Object.assign({l:50,r:12,t:10,b:42},o.mg||{}),w=W(el),pw=w-mg.l-mg.r,ph=h-mg.t-mg.b,id='cl'+(uid++);
+  const[x0,x1,xlg]=o.x,[y0,y1,ylg]=o.y;
+  const sc=(v,a,b,lg)=>lg?(Math.log(v)-Math.log(a))/(Math.log(b)-Math.log(a)):(v-a)/(b-a);
+  const X=v=>mg.l+sc(v,x0,x1,xlg)*pw,Y=v=>mg.t+(1-sc(v,y0,y1,ylg))*ph;
+  let s='<svg width="'+w+'" height="'+h+'" role="img" aria-label="'+(o.label||'chart')+'"><defs><clipPath id="'+id+'"><rect x="'+(mg.l-1)+'" y="'+(mg.t-1)+'" width="'+(pw+2)+'" height="'+(ph+2)+'"/></clipPath></defs>';
+  const xt=o.xt||(xlg?logTicks(x0,x1):niceTicks(x0,x1,Math.max(3,Math.floor(pw/75)))),yt=o.yt||(ylg?logTicks(y0,y1):niceTicks(y0,y1,Math.max(3,Math.floor(ph/48))));
+  xt.forEach(t=>{s+='<line class="gl" x1="'+X(t)+'" x2="'+X(t)+'" y1="'+mg.t+'" y2="'+(mg.t+ph)+'"/><text x="'+X(t)+'" y="'+(mg.t+ph+14)+'" text-anchor="middle">'+(o.fx?o.fx(t):f3(t))+'</text>'});
+  yt.forEach(t=>{s+='<line class="gl" x1="'+mg.l+'" x2="'+(mg.l+pw)+'" y1="'+Y(t)+'" y2="'+Y(t)+'"/><text x="'+(mg.l-6)+'" y="'+(Y(t)+4)+'" text-anchor="end">'+(o.fy?o.fy(t):f3(t))+'</text>'});
+  s+='<line class="ax" x1="'+mg.l+'" x2="'+(mg.l+pw)+'" y1="'+(mg.t+ph)+'" y2="'+(mg.t+ph)+'"/>';
+  s+='<g clip-path="url(#'+id+')">'+o.marks(X,Y,{mg,pw,ph,w,h})+'</g>';
+  if(o.after)s+=o.after(X,Y,{mg,pw,ph,w,h});
+  s+='<text x="'+(mg.l+pw/2)+'" y="'+(h-5)+'" text-anchor="middle">'+o.xl+'</text><text transform="translate(12,'+(mg.t+ph/2)+') rotate(-90)" text-anchor="middle">'+o.yl+'</text></svg>';
+  el.innerHTML=s;
+}
+const dots=(xs,ys,X,Y,r,st)=>xs.map((q,i)=>'<circle cx="'+X(q)+'" cy="'+Y(ys[i])+'" r="'+r+'" style="'+st+'"/>').join('');
+const DOT='fill:var(--c-data);fill-opacity:.55';
+
+/* step 1 */
+function drawScatter(el,x,y,fitted,ylab,aria){
+  el=el||$('c1');x=x||D.x;y=y||D.y;fitted=fitted||S.f0.fitted;ylab=ylab||'y';
+  const xm=Math.min(...x),xM=Math.max(...x),ym=Math.min(...y),yM=Math.max(...y);
+  const y0=ym>=0?0:ym-0.05*(yM-ym),y1=yM+0.05*(yM-y0);
+  chart(el,320,{x:[xm-0.03*(xM-xm),xM+0.03*(xM-xm),false],y:[y0,y1,false],xl:'x',yl:ylab,label:aria||'Scatter plot of y against x with fitted average',
+    marks:(X,Y)=>dots(x,y,X,Y,3,DOT)+'<path d="'+x.map((q,i)=>(i?'L':'M')+X(q)+' '+Y(fitted[i])).join('')+'" fill="none" style="stroke:var(--ink);stroke-width:2.2"/>'});
+}
+/* residual plot (steps 2, 3, 6) */
+function drawResid(el,fitted,res,bins,xl,showBins){
+  const fm=Math.min(...fitted),fM=Math.max(...fitted),r=Math.max(...res.map(Math.abs))*1.12||1,pad=0.03*(fM-fm||1);
+  chart(el,300,{x:[fm-pad,fM+pad,false],y:[-r,r,false],xl:xl,yl:'leftover (data − line)',label:'Residuals against fitted values',
+    marks:(X,Y)=>{
+      let s='<line x1="'+X(fm-pad)+'" x2="'+X(fM+pad)+'" y1="'+Y(0)+'" y2="'+Y(0)+'" style="stroke:var(--muted);stroke-width:1.2"/>';
+      s+=dots(fitted,res,X,Y,3,DOT);
+      if(showBins)bins.forEach((b,i)=>{
+        const xa=X(b.lo),xb=X(b.hi);
+        s+='<rect x="'+xa+'" y="'+Y(b.rms)+'" width="'+Math.max(2,xb-xa)+'" height="'+(Y(-b.rms)-Y(b.rms))+'" style="fill:var(--ink);fill-opacity:.07;stroke:var(--ink);stroke-opacity:.7;stroke-width:1.2"/>';
+        if(i<bins.length-1){const m=X((b.hi+bins[i+1].lo)/2);s+='<line x1="'+m+'" x2="'+m+'" y1="'+Y(r)+'" y2="'+Y(-r)+'" style="stroke:var(--muted);stroke-dasharray:3 4"/>'}
+      });
+      return s;
+    }});
+}
+/* step 4 */
+function drawSL(){
+  const el=$('c4');
+  $('cap4').textContent=S.valid?'Blue dots are the bins. The shaded band is the 95% range for the fitted slope. The thick colored line is the best rule.':'Same bins on plain axes, because a log scale cannot show a level at or below zero. Hollow dots are bins whose level is at or below zero.';
+  if(!S.valid){
+    const mus=S.bins.map(b=>b.mu),rs=S.bins.map(b=>b.rms),lo=Math.min(...mus),hi=Math.max(...mus),pad=0.08*(hi-lo||1);
+    const x0=Math.min(lo-pad,-pad),x1=hi+pad,y1=Math.max(...rs)*1.18;
+    chart(el,340,{mg:{t:40},x:[x0,x1,false],y:[0,y1,false],xl:'average level in the bin (linear scale)',yl:'spread in the bin (linear scale)',label:'Spread against level on linear axes; some bins have a level at or below zero',
+      marks:(X,Y,f)=>{
+        let t='<rect x="'+X(x0)+'" y="'+f.mg.t+'" width="'+(X(0)-X(x0))+'" height="'+f.ph+'" style="fill:var(--bad);fill-opacity:.1"/>'
+          +'<line x1="'+X(0)+'" x2="'+X(0)+'" y1="'+f.mg.t+'" y2="'+(f.mg.t+f.ph)+'" style="stroke:var(--bad);stroke-width:1.6"/>';
+        S.bins.forEach(b=>{const neg=b.mu<=0;t+='<circle cx="'+X(b.mu)+'" cy="'+Y(b.rms)+'" r="5.5" style="fill:'+(neg?'var(--panel)':'var(--c-data)')+';stroke:'+(neg?'var(--bad)':'var(--panel)')+';stroke-width:'+(neg?2.5:2)+'"/>'});
+        return t;
+      },
+      after:(X,Y,f)=>'<rect x="'+f.mg.l+'" y="3" width="16" height="10" style="fill:var(--bad);fill-opacity:.1;stroke:var(--bad);stroke-opacity:.6"/><text x="'+(f.mg.l+22)+'" y="12">level at or below 0: a log cannot be taken</text>'
+        +'<text x="'+f.mg.l+'" y="30" class="strong">'+S.bins.filter(b=>b.mu<=0).length+' of '+S.bins.length+' bins have a level ≤ 0 (lowest: '+f3(lo)+')</text>'});
+    return;
+  }
+  const sl=S.sl,mus=S.bins.map(b=>b.mu),rs=S.bins.map(b=>b.rms);
+  const x0=Math.min(...mus)/1.25,x1=Math.max(...mus)*1.25,y0=Math.min(...rs)/1.8,y1=Math.max(...rs)*1.8;
+  const lx=Math.log;
+  chart(el,340,{mg:{t:40},x:[x0,x1,true],y:[y0,y1,true],xl:'average level in the bin (log scale)',yl:'spread in the bin (log scale)',label:'Log spread against log level for each bin',
+    marks:(X,Y)=>{
+      const f=sl.mv,L=q=>Math.exp(sl.mv+sl.b*(q-sl.mx));
+      let s='<polygon points="'+X(x0)+','+Y(Math.exp(sl.mv+sl.lo*(lx(x0)-sl.mx)))+' '+X(x1)+','+Y(Math.exp(sl.mv+sl.lo*(lx(x1)-sl.mx)))+' '+X(x1)+','+Y(Math.exp(sl.mv+sl.hi*(lx(x1)-sl.mx)))+' '+X(x0)+','+Y(Math.exp(sl.mv+sl.hi*(lx(x0)-sl.mx)))+'" style="fill:var(--c-data);fill-opacity:.14"/>';
+      sl.cands.forEach(c=>{
+        if(!c.ok)return;const em=c.id===sl.best.id;let d='';
+        if(c.id==='arc'){for(let i=0;i<=60;i++){const q=lx(x0)+(lx(x1)-lx(x0))*i/60,u=Math.exp(q);if(u>=1)continue;d+=(d?'L':'M')+X(u)+' '+Y(Math.exp(0.5*Math.log(u*(1-u))+c.cc))}}
+        else d='M'+X(x0)+' '+Y(Math.exp(c.lnh(lx(x0))+c.cc))+'L'+X(x1)+' '+Y(Math.exp(c.lnh(lx(x1))+c.cc));
+        s+='<path d="'+d+'" fill="none" style="stroke:var('+COL[c.id]+');stroke-width:'+(em?3:1.6)+';stroke-dasharray:'+(em?'none':'6 4')+';stroke-opacity:'+(em?1:.85)+'"/>';
+      });
+      s+='<line x1="'+X(x0)+'" x2="'+X(x1)+'" y1="'+Y(L(lx(x0)))+'" y2="'+Y(L(lx(x1)))+'" style="stroke:var(--ink);stroke-width:1.2;stroke-opacity:.55"/>';
+      s+=dots(mus,rs,X,Y,5.5,'fill:var(--c-data);stroke:var(--panel);stroke-width:2');
+      return s;
+    },
+    after:(X,Y,f)=>{const x=f.mg.l;return '<rect x="'+x+'" y="3" width="16" height="10" style="fill:var(--c-data);fill-opacity:.14;stroke:var(--c-data);stroke-opacity:.5"/><text x="'+(x+22)+'" y="12">95% range for the slope</text>'
+      +'<line x1="'+(x+(f.w>420?170:150))+'" x2="'+(x+(f.w>420?186:166))+'" y1="8" y2="8" style="stroke:var(--ink);stroke-width:1.2;stroke-opacity:.55"/><text x="'+(x+(f.w>420?192:172))+'" y="12">fitted line</text>'
+      +'<text x="'+x+'" y="30" class="strong">slope b = '+num(sl.b)+' (95% range '+num(sl.lo)+' to '+num(sl.hi)+')</text>'}});
+}
+/* step 5 */
+function drawBC(){
+  const b=S.bc,ylo=-6;
+  chart($('c5'),330,{x:[-3,3,false],y:[ylo,0,false],xt:[-3,-2,-1,0,1,2,3],xl:'λ  (1 = none, ½ = √y, 0 = log y, −1 = 1/y)',yl:'score − best score',mg:{t:22},fx:v=>num(v,0),fy:v=>num(v,0),label:'Box-Cox profile log-likelihood against lambda',
+    marks:(X,Y,f)=>{
+      let s='<rect x="'+X(b.lo)+'" y="'+f.mg.t+'" width="'+Math.max(2,X(b.hi)-X(b.lo))+'" height="'+f.ph+'" style="fill:var(--c-data);fill-opacity:.12"/>';
+      [[1,'--c-id'],[0.5,'--c-sqrt'],[0,'--c-log'],[-1,'--c-recip']].forEach(([q,c])=>{s+='<line x1="'+X(q)+'" x2="'+X(q)+'" y1="'+f.mg.t+'" y2="'+(f.mg.t+f.ph)+'" style="stroke:var('+c+');stroke-width:1.6;stroke-dasharray:5 4"/>'});
+      s+='<line x1="'+f.mg.l+'" x2="'+(f.mg.l+f.pw)+'" y1="'+Y(-1.92)+'" y2="'+Y(-1.92)+'" style="stroke:var(--muted);stroke-dasharray:3 3"/>';
+      s+='<path d="'+b.lams.map((q,i)=>(i?'L':'M')+X(q)+' '+Y(Math.max(b.ll[i],ylo*1.2))).join('')+'" fill="none" style="stroke:var(--c-data);stroke-width:2.6"/>';
+      s+='<line x1="'+X(b.lhat)+'" x2="'+X(b.lhat)+'" y1="'+f.mg.t+'" y2="'+Y(0)+'" style="stroke:var(--c-data);stroke-width:1"/>';
+      if(S.sl){const cl=v=>Math.max(-3,Math.min(3,v)),ly=f.mg.t+f.ph-12,lsl=1-S.sl.b;
+        s+='<line x1="'+X(cl(1-S.sl.hi))+'" x2="'+X(cl(1-S.sl.lo))+'" y1="'+ly+'" y2="'+ly+'" style="stroke:var(--ink);stroke-width:2"/><path d="M'+X(cl(lsl))+' '+(ly-6)+'l6 6l-6 6l-6 -6z" style="fill:var(--ink);stroke:var(--panel);stroke-width:1.5"/>'}
+      s+='<text x="'+(f.mg.l+f.pw-4)+'" y="'+(Y(-1.92)-5)+'" text-anchor="end">95% cutoff (−1.92)</text>';
+      return s;
+    },
+    after:(X,Y,f)=>[[1,'1'],[0.5,'½'],[0,'0'],[-1,'−1']].map(([q,l])=>'<text x="'+X(q)+'" y="'+(f.mg.t-7)+'" text-anchor="middle" class="strong">'+l+'</text>').join('')});
+}
+/* step 6 */
+function curveT(z){const o2=makeOLS(D.x,2),r=o2.fit(z);return r.beta[2]/Math.sqrt(r.sigma2*o2.inv[2][2])}
+function drawCheck(){
+  drawScatter($('c6s0'),D.x,D.y,S.f0.fitted,'y','Original y against x');
+  drawScatter($('c6s1'),D.x,S.after.z,S.after.f1.fitted,'transformed y','Transformed y against x');
+  $('cap6s').textContent='After: y transformed by '+S.T.label+', against x.';
+  let msg;
+  if(S.deg!==1)msg='<b>Is it a straight line?</b> You chose a curve for the average, so a bend is allowed here.';
+  else{const t0=curveT(S.f0.res.map((e,i)=>D.y[i])),t1=curveT(S.after.z);
+    msg='<b>Is it a straight line now?</b> It only has to be if the average is linear <em>on the transformed scale</em>, which is what Box–Cox assumes. A transformation that fixes the spread can bend the average. '
+      +'Bend check (z-score of a curve term; beyond about ±3 is a clear bend): before <b>'+num(t0,1)+'</b>, after <b>'+num(t1,1)+'</b>. '
+      +(Math.abs(t1)>3?'<span class="pill warn">Bent</span> The dots curve around the line. Try “Curve” in step 0, or keep y and use weights or a GLM (step 7).':'<span class="pill ok">Close to straight</span>');}
+  $('note6').innerHTML=msg;
+  drawResid($('c6a'),S.f0.fitted,S.f0.res,S.bins,'fitted value (original scale)',true);
+  drawResid($('c6b'),S.after.f1.fitted,S.after.f1.res,S.after.bins,'fitted value (transformed scale)',true);
+  $('cap6b').textContent='After: leftovers on the transformed scale ('+S.T.label+').';
+  const B=S.bins.length,b4=S.tr0.rel.map(Math.exp),a4=S.after.tr.rel.map(Math.exp);
+  const lo=Math.min(0.25,Math.min(...b4,...a4)*0.85),hi=Math.max(4,Math.max(...b4,...a4)*1.15),idx=Array.from({length:B},(_,i)=>i+1);
+  chart($('c6c'),280,{x:[0.5,B+0.5,false],y:[lo,hi,true],xt:idx.length>10?niceTicks(1,B,6):idx,xl:'bin (1 = lowest fitted value, '+B+' = highest)',yl:'spread ÷ typical spread',mg:{r:46},fx:v=>num(v,0),label:'Relative spread in each bin before and after the transformation',
+    marks:(X,Y)=>{
+      let s='<line x1="'+X(0.5)+'" x2="'+X(B+0.5)+'" y1="'+Y(1)+'" y2="'+Y(1)+'" style="stroke:var(--muted);stroke-width:1.2"/>';
+      s+='<path d="'+b4.map((q,i)=>(i?'L':'M')+X(i+1)+' '+Y(q)).join('')+'" fill="none" style="stroke:var(--c-id);stroke-width:2;stroke-dasharray:5 4"/>'+dots(idx,b4,X,Y,3.8,'fill:var(--c-id);stroke:var(--panel);stroke-width:1.5');
+      s+='<path d="'+a4.map((q,i)=>(i?'L':'M')+X(i+1)+' '+Y(q)).join('')+'" fill="none" style="stroke:var(--c-data);stroke-width:2.4"/>'+dots(idx,a4,X,Y,4.2,'fill:var(--c-data);stroke:var(--panel);stroke-width:1.5');
+      return s;
+    },
+    after:(X,Y,f)=>'<text x="'+(X(B+0.5)+4)+'" y="'+(Y(b4[B-1])+4)+'" class="strong" style="fill:var(--muted)">before</text><text x="'+(X(B+0.5)+4)+'" y="'+(Y(a4[B-1])+4)+'" class="strong">after</text>'});
+}
+
+function lamUp(){return !!((S.sl&&S.sl.hi<0)||S.bc.lo>1)}
+function lamNote(){
+  if(!lamUp())return '';
+  return '<div class="box" style="margin-top:10px;border-left:4px solid var(--warn)"><b>λ above 1 means the spread <em>falls</em> as the level rises</b><p style="font-size:14px">Here the fitted slope is negative (b &lt; 0), so λ = 1 − b is greater than 1. The fix is a power above 1, such as y² for λ = 2. In step 6 choose “Other λ…” and type the λ. Note that the five rules in the list above only cover b ≥ 0, so “constant noise” can look like the winner even though the slope is negative.</p><p style="font-size:14px">This pattern is unusual, because most noise grows with size. Rule out these causes first:</p><ul style="margin:4px 0 6px;padding-left:20px;font-size:14px"><li><b>A ceiling</b> (scores, percentages, a saturating sensor). Reflect first, z = M − y with M a bit above the maximum, then try log z or √z. The direction of the effect flips.</li><li><b>Proportions near 1.</b> Use arcsin √p or logistic regression.</li><li><b>A line of the wrong shape.</b> Try “Curve” in step 0.</li><li><b>Noise tied to x, not to the level</b> (an instrument warming up, more repeats at high x). Transforming y cannot fix that.</li><li><b>Too few points.</b> A negative slope from a few dots per bin can be chance.</li></ul><p style="font-size:14px">Swapping units, such as wavelength and frequency, does <em>not</em> cause it: 1/y turns constant noise into noise that grows like level². Without transforming, use weighted least squares with weights 1 ÷ (fitted value)<sup>2b</sup>. With b negative the weights grow with the level.</p></div>';
+}
+/* ---------- readings ---------- */
+const inc=(bc)=>[[1,'none'],[0.5,'√y'],[0,'log y'],[-1,'1/y']].filter(([q])=>q>=bc.lo-1e-9&&q<=bc.hi+1e-9).map(([,n])=>n);
+function readings(){
+  const x=D.x,y=D.y,n=S.n,f=S.f0;
+  const ybar=mean(y),r2=1-f.rss/y.reduce((s,v)=>s+(v-ybar)*(v-ybar),0);
+  let eq;
+  if(S.deg===1){const sl=f.beta[1]/S.ols.xs,ic=f.beta[0]-f.beta[1]*S.ols.xm/S.ols.xs;eq='y ≈ '+f3(ic)+' '+(sl<0?'−':'+')+' '+f3(Math.abs(sl))+' · x'}else eq='a fitted curve';
+  $('r1').innerHTML='<p><b>'+n+' points.</b> x runs from '+f3(Math.min(...x))+' to '+f3(Math.max(...x))+' and y from '+f3(Math.min(...y))+' to '+f3(Math.max(...y))+'.</p><p>Fitted average: <b>'+eq+'</b> (it explains '+Math.round(r2*100)+'% of the up-and-down movement in y).</p><div class="look"><b>Look for:</b> is the cloud about as thick on the left as on the right, or does it fan out? Also check that the line follows the middle of the cloud. If it does not, fix the shape of the average (step 0) before anything else.</div>';
+  const t0=S.tr0;
+  $('r2').innerHTML='<p>Each dot is now measured from the line, so the line becomes the flat zero level.</p><div class="res"><b>Reading:</b> '+(t0.flat?'the band looks about the same thickness from low to high. The data may not need a transformation.':'the band changes thickness. Going from the lowest to the highest fitted value, the spread changes by about <b>×'+fx(t0.factor)+'</b> (95% range ×'+fx(t0.flo)+' to ×'+fx(t0.fhi)+').')+'</div><div class="look"><b>Look for:</b> a fan shape. It means the noise depends on the level, which is exactly what a transformation can fix. A bow shape (leftovers mostly above zero in the middle, below at the ends) means the line is the wrong shape.</div>';
+  const rows=S.bins.map((b,i)=>'<tr><td class="n">'+(i+1)+'</td><td class="n">'+b.nb+'</td><td class="n">'+f3(b.lo)+' to '+f3(b.hi)+'</td><td class="n">'+f3(b.mu)+'</td><td class="n">'+f3(mean(b.idx.map(j=>f.res[j])))+'</td><td class="n">'+f3(b.rms)+'</td><td class="n">'+(b.mu>0?(b.rms/b.mu).toFixed(2):'–')+'</td></tr>').join('');
+  $('r3').innerHTML='<div class="tbl"><table><thead><tr><th>Bin</th><th>Dots</th><th>Fitted values (range)</th><th>Average fitted value</th><th>Average leftover</th><th>Spread</th><th>Spread ÷ avg fitted</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="look"><b>Look for:</b> the Spread column rising as the Average fitted value rises. If Spread ÷ avg fitted value stays about the same, the noise is a constant percent of the level (the log case). The Average leftover should be close to 0 in every bin. If it is not, the line misses the data there, and that miss is counted inside the Spread.</div>';
+  /* step 4 */
+  if(!S.valid){const nneg=S.bins.filter(b=>b.mu<=0).length;$('r4').innerHTML='<p><b>The log–log version is skipped.</b> In '+nneg+' of '+S.bins.length+' bins the <em>average fitted level</em> (what your line predicts there) is zero or below, and the logarithm of zero or a negative number does not exist. The spread–level rule, SD = c·level<sup>b</sup>, needs a positive level.</p><p>The leftovers themselves are fine: they can be negative, because the spread uses their squares. It is the <em>level</em> that has to be positive.</p><p>The plot on the left shows the same bins on plain axes. The red zone is where the line dips to zero or below. The hollow dots are bins inside it.</p><div class="look"><b>What to try:</b> set the shape of the average to Curve, widen the range of x, or lean on the Box–Cox result in step 5. If y really includes zero or negative values, log, √ and 1/y are not defined for them either.</div>';}
+  else{
+    const sl=S.sl,pct=Math.round(sl.best.share*100);
+    const bars=sl.cands.map(c=>c.ok?'<div class="bar"><div class="lab"><b>'+c.name+'</b><small>'+c.sub+'</small></div><div class="track"><div class="fill" style="width:'+(c.share*100)+'%;background:var('+COL[c.id]+')"></div></div><div class="pct">'+(c.share<0.001?'<0.1':(c.share*100).toFixed(c.share<0.1?1:0))+'%</div></div>':'<div class="bar na"><div class="lab"><b>'+c.name+'</b><small>needs y and level between 0 and 1</small></div><div class="track"></div><div class="pct">n/a</div></div>').join('');
+    const head=sl.best.id==='arc'?'The bins follow the proportion pattern, spread ∝ √(μ(1−μ)). The free slope below is not meaningful for this pattern.':'<b>Slope b = '+num(sl.b)+'</b> (95% range '+num(sl.lo)+' to '+num(sl.hi)+'). The recipe is λ = 1 − b = <b>'+num(1-sl.b)+'</b>.';
+    $('r4').innerHTML='<p>'+head+'</p><p style="margin-top:4px"><b>Which rule fits best?</b> Relative support for each rule:</p><div class="bars">'+bars+'</div><div class="res"><b>Reading:</b> '+(pct<60?'no rule clearly wins. The levels may not differ enough, or there are too few dots per bin. See the checklist in step 0.':'<b>'+sl.best.name+'</b> has '+pct+'% of the support, which points to <b>'+TNAME[sl.best.id]+'</b>.')+'</div><div class="look"><b>How “support” is calculated.</b> For each rule we draw its line through the blue dots with the slope fixed by the rule (0, ½, 1 or 2) and only the height free. Then we add up the squared gaps between the dots and that line (in log units). A bigger total means a worse fit. Each rule gets the weight exp(−extra gap × '+Math.round(S.n/S.bins.length)+'), where '+Math.round(S.n/S.bins.length)+' is the number of dots per bin here, and the weights are shared out so they add up to 100%. The best rule scores the most. More dots per bin means each spread is measured more precisely, so the same gap counts for more. <i>The percentages only compare these five rules with each other.</i> 100% means “best of the five,” not “certainly true.” If none of them fits (for example a negative slope), check the misfit in the plot and the slope’s 95% band.</div><div class="look"><b>Why λ = 1 − b?</b> If spread ∝ level<sup>b</sup>, the right re-scaling is the one whose slope is 1 ÷ level<sup>b</sup>. Integrating gives y<sup>1−b</sup>, or log y when b = 1.</div>'+lamNote();
+  }
+  /* step 5 */
+  const bc=S.bc,lo=(bc.loOpen?'≤ ':'')+num(bc.lo)+' to '+num(bc.hi)+(bc.hiOpen?' or more':''),ins=inc(bc);
+  let agree='';
+  if(S.sl&&S.sl.best.id!=='arc'){const a=1-S.sl.hi,b2=1-S.sl.lo,ov=!(b2<bc.lo||a>bc.hi);agree=ov?'The ranges from step 4 and step 5 <b>overlap</b>, so the two methods agree.':'The ranges from step 4 and step 5 <b>do not overlap</b>. The most common cause is that the straight line stops fitting after re-scaling (see the orange note below). Otherwise the noise may depend on more than the level, or the data may be skewed.'}
+  $('r5').innerHTML='<p><b>Best λ = '+num(bc.lhat)+'.</b> The 95% range is <b>'+lo+'</b>. That range is the result of the test: every λ inside it is statistically as good as the best one.</p><div class="res"><b>Reading:</b> '+(ins.length?'easy settings inside the range: <b>'+ins.join(', ')+'</b>. '+(ins.length>1?'More than one is inside, which means the data cannot tell them apart; prefer the one closest to the best λ, or the simplest.':''):'none of the easy settings (1, ½, 0, −1) is inside the range, so the data want an in-between power such as y<sup>'+num(Math.round(bc.lhat*10)/10,1)+'</sup>.')+'</div><p>'+agree+'</p><div class="look"><b>Note:</b> a very wide range (like −2 to 1) means the data are not informative. A narrow one means the choice is firm.'+(S.shift?' All y were shifted up by '+f3(S.shift)+' here.':'')+' The test gives the right λ for the average model you chose in step 0.</div>'+(S.valid?'':lamNote())+'<div class="box" style="margin-top:10px"><b>How each λ gets its score (the re-fit)</b><ol style="margin:6px 0 0;padding-left:20px;font-size:14px"><li>Pick a λ on the dial, say 0.5.</li><li>Re-scale every y with it (here, take square roots).</li><li><b>Re-draw the best line</b> (or curve) through the re-scaled dots. This is the re-fit. It happens again for every λ, because the dots move when the scale changes.</li><li>Measure the leftovers around that new line. Small, evenly sized, bell-shaped leftovers earn a high score.</li></ol><p style="font-size:13px;color:var(--muted);margin:6px 0 0">So the score judges two things at once: is the noise even, and does a straight line still fit after re-scaling?</p></div><div class="box" style="margin-top:10px;border-left:4px solid var(--warn)"><b>Why steps 4 and 5 can give different λ</b><p style="font-size:14px">Step 4 only looks at how the spread grows. It never asks whether a line still fits after re-scaling. Box–Cox asks both. Example: y follows a straight line, with percent error on top. Taking the log makes the noise even (step 4 says λ ≈ 0), but the log of a straight line is a <em>bent</em> line. Box–Cox sees the bad fit and backs off to a compromise such as λ ≈ 0.3.</p><p style="font-size:14px"><b>What to do:</b> if the two disagree, try “Curve” for the shape of the average in step 0 and see if they move together. If the data are really “a straight line with percent error,” transforming is a poor tool. Keep y as is and use a <b>gamma</b> GLM with an identity link, or weighted least squares with weights 1 ÷ (fitted value)².</p></div><div class="box" style="margin-top:10px"><b>What the Box–Cox test assumes</b><ul style="margin:6px 0 0;padding-left:20px;font-size:14px"><li><b>One re-scaling fixes everything.</b> For some single λ, the transformed y is a straight line (or the curve you chose) plus noise that is <em>bell-shaped with the same size everywhere</em>. It scores normality and equal spread together, not separately.</li><li><b>y is positive.</b> Powers and logs need y &gt; 0. Zeros or negatives are shifted up first, which changes the model.</li><li><b>The average has the right shape.</b> Box–Cox refits that same line or curve for every λ. A wrong shape can push λ around.</li><li><b>Points are independent</b> and come from the same process (no drift or batches).</li><li><b>Enough data.</b> The 95% range uses a large-sample approximation (χ² with 1 degree of freedom). With about 30 points or fewer it is rough, and outliers can shift λ a lot.</li><li><b>λ is treated as known afterwards.</b> It was estimated from the same data, so later intervals are slightly too narrow.</li></ul><p style="font-size:13px;color:var(--muted);margin:6px 0 0">Step 4 needs fewer assumptions (it only uses the bin spreads) but needs enough dots per bin and a wide range of levels. That is why we use both.</p></div>';
+  /* step 6 */
+  const a=S.after.tr,b0=S.tr0;
+  const verdict=a.flat?'<span class="pill ok">Flat enough</span>':'<span class="pill warn">Still trending</span>';
+  $('r6').innerHTML='<p><b>Transformation:</b> '+S.T.label+(S.T.id==='arc'&&!S.allProp?' <span class="pill bad">needs y between 0 and 1</span>':'')+(S.T.id===S.rec.id&&$('tr').value==='rec'?' (recommended from steps 4 and 5)':'')+'</p><p>Spread across the bins changes by <b>×'+fx(b0.factor)+'</b> before and <b>×'+fx(a.factor)+'</b> after (95% range ×'+fx(a.flo)+' to ×'+fx(a.fhi)+'). '+verdict+'</p><div class="res"><b>Reading:</b> '+(a.flat?'a range that includes ×1 means we see no remaining trend. Some bin-to-bin wobble is normal because each spread comes from only about '+Math.round(S.n/S.bins.length)+' dots.':'the range excludes ×1, so some trend remains. Try a nearby setting from the list, or use weights (step 7).')+'</div><div class="look"><b>Also check:</b> do the transformed leftovers look like a bell-shaped cloud, with no new bow or fan? A transformation that fixes the spread but bends the average is not a fix.</div>';
+  conclusion();math();
+}
+
+/* ---------- conclusion ---------- */
+function conclusion(){
+  const R=S.T,id=R.id,bc=S.bc,a=S.after.tr,b=R.lam===null?null:1-R.lam;
+  const weak=(bc.hi-bc.lo>1.5)&&(!S.sl||S.sl.best.share<0.6);
+  const law={none:'the noise is about the same size everywhere',sqrt:'the noise grows like the square root of the level (variance proportional to the level), the pattern of counts',log:'the noise is a constant percent of the level (spread proportional to the level)',recip:'the noise grows very fast with the level (spread proportional to level squared)',arc:'the data are proportions, where noise is largest near 50% and shrinks toward 0% and 100%',pow:'the noise grows like level to the power '+(b===null?'?':num(b,1))}[id];
+  const how={
+    none:['Use ordinary least squares as is. Report ordinary confidence intervals.','There is nothing to stabilize, so the original scale is fine.'],
+    sqrt:['Fit √y against x with ordinary least squares, then square the results to go back.','Or keep y and use a <b>Poisson</b> (or quasi-Poisson) GLM, or weighted least squares with weights 1 ÷ fitted value.'],
+    log:['Fit log y against x with ordinary least squares. A slope then means “y is multiplied by e<sup>slope</sup> for each step in x”, a percent change.','Or keep y and use a <b>gamma</b> GLM with a log link, or weighted least squares with weights 1 ÷ (fitted value)².'],
+    recip:['Fit 1/y against x with ordinary least squares, then take 1/ of the results to go back.','Or keep y and use weighted least squares with weights 1 ÷ (fitted value)⁴.'],
+    arc:['Fit arcsin √p against x with ordinary least squares.','Better still, use <b>logistic regression</b> (a binomial GLM) on the original counts, which handles this noise pattern directly.'],
+    pow:['Fit y<sup>'+(R.lam===null?'λ':num(R.lam,1))+'</sup> against x with ordinary least squares, then take the matching root to go back.','Or keep y and use weighted least squares with weights 1 ÷ (fitted value)<sup>'+(b===null?'2b':num(2*b,1))+'</sup>.']
+  }[id];
+  const warns=S.reqs.filter(q=>q.st!=='ok').map(q=>'<li><span class="pill '+q.st+'">'+(q.st==='bad'?'fails':'warning')+'</span> '+q.t+'</li>').join('');
+  $('r7').innerHTML='<h3>'+(weak?'The evidence is weak. Treat this answer as a hint.':'Use '+TNAME[id]+'.')+'</h3>'
+   +'<p>Your scatter says <b>'+law+'</b>. '+(S.sl&&S.sl.best.id!=='arc'?'The spread–level slope was b = '+num(S.sl.b)+' and ':'')+'Box–Cox put λ at '+num(bc.lhat)+' (95% range '+num(bc.lo)+' to '+num(bc.hi)+').'+(R.lam!==null&&R.id!=='pow'&&(R.lam<bc.lo-1e-9||R.lam>bc.hi+1e-9)?' This setting lies in the step 4 range but just outside the Box–Cox range, so the two methods disagree slightly. Box–Cox also rewards bell-shaped residuals, which spread–level ignores.':'')+(id==='none'&&!S.tr0.flat?' The trend in spread was small enough that no transformation is not ruled out.':'')+'</p>'
+   +'<ul><li><b>What to do.</b> '+how[0]+'</li><li><b>Or, without transforming.</b> '+how[1]+'</li>'
+   +'<li><b>Did it work?</b> '+(a.flat?'After the transformation the bin spreads differ by ×'+fx(a.factor)+' (range ×'+fx(a.flo)+' to ×'+fx(a.fhi)+'), so no trend is left (step 6). Always look at the residual plot again after you fit your final model.':'A trend of ×'+fx(a.factor)+' remains (range ×'+fx(a.flo)+' to ×'+fx(a.fhi)+'). Try the neighbors of this λ in step 6, or use weighted least squares so you do not have to transform.')+'</li>'
+   +(lamUp()?'<li><b>Spread falls with level (λ &gt; 1).</b> See the orange note in step 4 for the usual causes. If it is real, use y<sup>λ</sup> or weighted least squares.</li>':'')+(id==='none'?'':'<li><b>Reporting.</b> Estimates and intervals are on the transformed scale. Converting back gives the <em>median</em> of y (for log, √ and 1/y), not the mean. If you need the mean, use the GLM route or correct for the transformation.</li>')
+   +'<li><b>Honest uncertainty.</b> λ was chosen from the same data, so intervals computed afterwards are a little too narrow, especially with a small N.</li></ul>'
+   +(warns?'<p><b>Your checklist (step 0) had issues:</b></p><ul>'+warns+'</ul><p>These can make the answer unreliable. A bigger sample, a wider range of x, or more points per bin usually fixes them.</p>':'<p><span class="pill ok">All checks passed</span> The sample size, bins, and range were adequate for this analysis.</p>');
+}
+
+
+
+/* ---------- three-part decomposition of the Box-Cox score ---------- */
+function decompose(){
+  const x=D.x,n=S.n,yp=S.yp,K=S.bins.length,lams=S.bc.lams;
+  const dflex=Math.min(Math.max(S.deg+2,3),n-3),useFlex=dflex>S.deg;
+  const flex=useFlex?makeOLS(x,dflex):null;
+  const base=Math.floor(n/K),extra=n%K,groups=[];let pos=0;
+  for(let k=0;k<K;k++){const sz=base+(k<extra?1:0);groups.push([pos,pos+sz]);pos+=sz}
+  const ref=[],lin=[],vr=[],linAlt=[];
+  lams.forEach(lam=>{
+    const z=yp.map(q=>lam===0?Math.log(q):(Math.pow(q,lam)-1)/lam);
+    const fl=S.ols.fit(z),rl=fl.rss;
+    let rf=rl,res=fl.res;
+    if(useFlex){const f=flex.fit(z);rf=f.rss;res=f.res}
+    let sumN=0;
+    groups.forEach(([a,b])=>{let ss=0;for(let i=a;i<b;i++)ss+=res[i]*res[i];sumN+=(b-a)*Math.log(Math.max(ss/(b-a),1e-300))});
+    lin.push(useFlex?-(n/2)*Math.log(rl/Math.max(rf,1e-300)):0);
+    {const zm=mean(z),tss=z.reduce((a,q)=>a+(q-zm)*(q-zm),0),sig=Math.max(tss-rf,1e-300),c=useFlex?Math.min(Math.max((rl-rf)/sig,0),0.999999):0;linAlt.push((n/2)*Math.log(1-c))}
+    vr.push(-0.5*(n*Math.log(Math.max(rf/n,1e-300))-sumN));
+    ref.push(-0.5*sumN+(lam-1)*S.sumLog);
+  });
+  const diff=Math.max(...lams.map((_,i)=>Math.abs(ref[i]+lin[i]+vr[i]-S.bc.raw[i])));
+  S.dec={lams,ref,lin,linAlt,vr,diff,useFlex,dflex,K};
+}
+const amax=a=>a.indexOf(Math.max(...a));
+function drawTune(){
+  const d=S.dec,wn=+$('wn').value,wl=+$('wl').value,wv=+$('wv').value,alt=$('lintype').value==='alt',LIN=alt?d.linAlt:d.lin;
+  $('own').textContent=wn.toFixed(1);$('owl').textContent=wl.toFixed(1);$('owv').textContent=wv.toFixed(1);
+  $('tkey').innerHTML='<span><i style="border-color:var(--c-arc)"></i>normality / overall fit</span><span><i style="border-color:var(--c-sqrt)"></i>linearity</span><span><i style="border-color:var(--c-log)"></i>constant spread</span><span><i style="border-color:var(--c-data);border-top-width:4px"></i>weighted total</span>';
+  const rel=a=>{const m=Math.max(...a);return a.map(q=>q-m)};
+  const cn=rel(d.ref).map(q=>wn*q),cl=rel(LIN).map(q=>wl*q),cv=rel(d.vr).map(q=>wv*q);
+  const J=d.lams.map((_,i)=>wn*d.ref[i]+wl*LIN[i]+wv*d.vr[i]),Jm=Math.max(...J),Jr=J.map(q=>q-Jm);
+  const ih=amax(J);let lo=ih,hi=ih;while(lo>0&&Jr[lo-1]>=-1.92)lo--;while(hi<J.length-1&&Jr[hi+1]>=-1.92)hi++;
+  const ylo=-10;
+  const path=(arr,st)=>'<path d="'+arr.map((q,i)=>(i?'L':'M')+X0(d.lams[i])+' '+Y0(Math.max(q,ylo*1.5))).join('')+'" fill="none" style="'+st+'"/>';
+  let X0,Y0;
+  chart($('c5b'),320,{x:[-3,3,false],y:[ylo,0,false],xt:[-3,-2,-1,0,1,2,3],xl:'λ',yl:'score − best (weighted)',fx:v=>num(v,0),fy:v=>num(v,0),label:'Three-part score against lambda',
+    marks:(X,Y,f)=>{
+      X0=X;Y0=Y;
+      let t='<rect x="'+X(d.lams[lo])+'" y="'+f.mg.t+'" width="'+Math.max(2,X(d.lams[hi])-X(d.lams[lo]))+'" height="'+f.ph+'" style="fill:var(--c-data);fill-opacity:.1"/>';
+      t+=path(cn,'stroke:var(--c-arc);stroke-width:1.8;stroke-opacity:'+(wn?.95:.15)+';stroke-dasharray:'+(wn?'none':'4 4'));
+      t+=path(cl,'stroke:var(--c-sqrt);stroke-width:1.8;stroke-opacity:'+(wl?.95:.15)+';stroke-dasharray:'+(wl?'none':'4 4'));
+      t+=path(cv,'stroke:var(--c-log);stroke-width:1.8;stroke-opacity:'+(wv?.95:.15)+';stroke-dasharray:'+(wv?'none':'4 4'));
+      t+=path(Jr,'stroke:var(--c-data);stroke-width:3.2');
+      t+='<line x1="'+X(d.lams[ih])+'" x2="'+X(d.lams[ih])+'" y1="'+f.mg.t+'" y2="'+Y(0)+'" style="stroke:var(--c-data);stroke-width:1"/>';
+      return t;
+    }});
+  const lamW=d.lams[ih],ownBest=a=>{const i=amax(a);return num(d.lams[i])+((i===0||i===d.lams.length-1)?' <em>(edge of range)</em>':'')};
+  const bcl=S.bc.lhat,wtot=wn+wl+wv;
+  $('r5b').innerHTML='<p><b>Weighted best λ = '+num(lamW)+'</b> (tolerance band '+num(d.lams[lo])+' to '+num(d.lams[hi])+').'+((wn===1&&wl===1&&wv===1)?' With all weights at 1 this is the 95% confidence range of the standard Box–Cox test.':' The band is every λ within 1.92 of the best score. It is only a true 95% confidence range when all three weights are 1.')+'</p>'
+   +'<div class="tbl"><table><thead><tr><th>Goal alone</th><th>Weight</th><th>Its own best λ</th></tr></thead><tbody>'
+   +'<tr><td>Normality / overall fit</td><td class="n">'+wn.toFixed(1)+'</td><td class="n">'+ownBest(d.ref)+'</td></tr>'
+   +'<tr><td>Linearity</td><td class="n">'+wl.toFixed(1)+'</td><td class="n">'+(d.useFlex?ownBest(LIN):'n/a (need more points)')+'</td></tr>'
+   +'<tr><td>Constant spread</td><td class="n">'+wv.toFixed(1)+'</td><td class="n">'+ownBest(d.vr)+'</td></tr></tbody></table></div>'
+   +(d.lams[amax(LIN)]<=-3||d.lams[amax(LIN)]>=3?'<p style="font-size:13px;color:var(--muted)">“Edge of range” means this goal alone keeps improving as λ becomes extreme. With the likelihood-ratio version that usually means the transformation is hiding the curvature in noise, so do not trust it. Try the “share of the signal” option.</p>':'')+'<p style="font-size:13px;color:var(--muted)">Self-check: the three parts (likelihood-ratio version of linearity) add up to the Box–Cox score, largest difference '+d.diff.toExponential(1)+'. Standard Box–Cox λ̂ = '+num(bcl)+'.'+(alt?' The “share of signal that is curved” option is not part of that exact identity.':'')+(wtot===0?' All weights are 0, so every λ ties.':'')+'</p>'
+   +'<button type="button" id="usew">Use λ = '+num(lamW)+' in step 6</button>'
+   +'<p style="font-size:13px;color:var(--muted);margin-top:8px">If the three “own best” values differ a lot, no single transformation can satisfy all the goals. That is when to model the mean with a curve and the spread with weights or a GLM instead.</p>';
+  $('usew').onclick=()=>{
+    const std=[[1,'none'],[0.5,'sqrt'],[0,'log'],[-1,'recip']].find(([q])=>Math.abs(q-lamW)<0.03);
+    if(std)$('tr').value=std[1];else{$('tr').value='pow';$('lam').value=lamW.toFixed(2)}
+    pickTransform();readings();drawCheck();
+    $('s6').scrollIntoView({behavior:'smooth',block:'start'});
+  };
+}
+/* ---------- section 8: the math ---------- */
+function polyCoefs(beta,xm,xs){
+  if(beta.length===2)return[beta[0]-beta[1]*xm/xs,beta[1]/xs];
+  const[b0,b1,b2]=beta;return[b0-b1*xm/xs+b2*xm*xm/(xs*xs),b1/xs-2*b2*xm/(xs*xs),b2/(xs*xs)];
+}
+const tn=v=>num(v).replace('−','-');
+const tf=v=>f3(v).replace('−','-');
+function polyTex(c){return c.map((v,i)=>{const a=tf(Math.abs(v));const term=i===0?a:i===1?a+String.raw`\,x`:a+String.raw`\,x^2`;return (i===0?(v<0?'-':''):(v<0?'-':'+'))+term}).join('')}
+function renderMath(){
+  if(window.renderMathInElement)[$('r8'),$('tune')].forEach(el=>renderMathInElement(el,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false}));
+}
+function math(){
+  const n=S.n,deg=S.deg,T=S.T,bc=S.bc,f0=S.f0,f1=S.after.f1;
+  const c0=polyCoefs(f0.beta,S.ols.xm,S.ols.xs),c1=polyCoefs(f1.beta,S.ols.xm,S.ols.xs);
+  const xmed=[...D.x].sort((a,b)=>a-b)[Math.floor(n/2)];
+  const ev=(c,x)=>c.reduce((s,v,i)=>s+v*Math.pow(x,i),0);
+  const m0=ev(c0,xmed),mT=ev(c1,xmed),sig2=f1.sigma2,sig=Math.sqrt(sig2),nk=Math.round(S.n/S.bins.length);
+  let h='';
+  h+='<h3>8.1 The average, \\(E[y\\mid x]\\): least squares</h3>'
+   +'<p>We assume \\(y_i=f(x_i;\\beta)+\\varepsilon_i\\) with \\(f\\) a '+(deg===1?'straight line':'quadratic curve')+' and \\(E[\\varepsilon_i]=0\\). Least squares picks the coefficients that make the sum of squared leftovers as small as possible, and it has a closed form:</p>'
+   +String.raw`$$\hat\beta=\arg\min_\beta\sum_{i=1}^{n}\bigl(y_i-f(x_i;\beta)\bigr)^2=(X^{\top}X)^{-1}X^{\top}y$$`
+   +'<p>\\(X\\) has a column of ones'+(deg===1?' and a column of \\(x\\)':', a column of \\(x\\) and a column of \\(x^2\\)')+' (the page standardizes \\(x\\) first so the arithmetic stays stable). For your data:</p>'
+   +String.raw`$$\begin{aligned}\hat E[y\mid x]&=`+polyTex(c0)+String.raw`\\ \mathrm{RSS}&=\sum_i e_i^2=`+tf(f0.rss)+String.raw`\quad(n=`+n+String.raw`)\end{aligned}$$`
+   +'<p>If \\(f\\) is right, the leftovers \\(e_i=y_i-\\hat f(x_i)\\) average to zero at every \\(x\\). Least squares says nothing yet about how <em>spread out</em> they are. That is the variance function.</p>';
+  h+='<h3>8.2 The variance, \\(\\mathrm{Var}[y\\mid x]\\): spread–level regression</h3>';
+  if(S.valid){
+    const sl=S.sl,lc=Math.exp(sl.mv-sl.b*sl.mx);
+    h+='<p>We let the variance depend on \\(x\\) only through the average, \\(\\mathrm{Var}[y\\mid x]=h(\\mu(x))^2\\). In each of the \\(K\\) bins we measure the spread and the level:</p>'
+     +String.raw`$$s_k=\sqrt{\frac{1}{n_k}\sum_{i\in k}e_i^2},\qquad \mu_k=\frac{1}{n_k}\sum_{i\in k}\hat f(x_i)$$`
+     +'<p>Assuming a power law, \\(\\mathrm{SD}=c\\,\\mu^{b}\\), we get a straight line in log–log, and least squares on the \\(K\\) dots gives \\(b\\):</p>'
+     +String.raw`$$\ln s_k=\ln c+b\,\ln\mu_k$$`
+     +'<p>Each \\(\\ln s_k\\) is noisy by about \\(1/\\sqrt{2n_k}\\) ('+nk+' dots per bin here), which sets the 95% band for \\(b\\): \\(\\hat b\\pm1.96\\,\\mathrm{SE}(\\hat b)\\).</p>'
+     +String.raw`$$\hat b=`+tn(sl.b)+String.raw`\ \ (95\%\ \text{range }`+tn(sl.lo)+String.raw`\text{ to }`+tn(sl.hi)+String.raw`),\qquad \hat c=`+tf(lc)+String.raw`$$`
+     +String.raw`$$\widehat{\mathrm{Var}}[y\mid x]=\hat c^{\,2}\,\hat E[y\mid x]^{\,2\cdot`+tn(sl.b)+String.raw`}$$`
+     +'<p>Why this gives \\(\\lambda\\): the delta method says \\(\\mathrm{Var}[g(y)]\\approx g\'(\\mu)^2\\,\\mathrm{Var}[y]\\). For \\(g(y)=y^{\\lambda}\\) that is</p>'
+     +String.raw`$$\lambda^2\mu^{2\lambda-2}\cdot c^2\mu^{2b},$$`
+     +'<p>which is constant only when \\(2\\lambda-2+2b=0\\), so <b>\\(\\lambda=1-b='+tn(1-sl.b)+'\\)</b>.</p>';
+  }else h+='<p>Skipped: some fitted levels are zero or negative, so the log–log regression cannot be done.</p>';
+  h+='<h3>8.3 Box–Cox: fitting the mean and the variance together</h3>'
+   +'<p>Box–Cox assumes there is a \\(\\lambda\\) for which the transformed response follows a normal linear model with constant variance:</p>'
+   +String.raw`$$g_\lambda(y)=\begin{cases}\dfrac{y^{\lambda}-1}{\lambda}&\lambda\neq0\\[4pt]\ln y&\lambda=0\end{cases}\;=\;f(x;\beta)+\varepsilon,\qquad \varepsilon\sim N(0,\sigma^2)$$`
+   +'<p>For each \\(\\lambda\\) the page re-fits \\(\\beta\\) by least squares on \\(g_\\lambda(y)\\), then scores \\(\\lambda\\) with the profile log-likelihood. The second term is the Jacobian of the transformation. It puts every \\(\\lambda\\) on the same scale of \\(y\\); without it, shrinking the data would always look better:</p>'
+   +String.raw`$$\ell(\lambda)=-\frac{n}{2}\ln\!\Bigl(\frac{\mathrm{RSS}(\lambda)}{n}\Bigr)+(\lambda-1)\sum_{i}\ln y_i$$`
+   +'<div class="box" style="margin:8px 0;border-left:4px solid var(--c-data)"><b>Why the second term (the Jacobian) is there</b><p>The first term rewards small leftovers, but the size of the leftovers depends on the <em>units</em> of the transformed data, not only on how well the model fits. Example: take \\(y=10,\ 20,\ 40\\) and \\(\\lambda=-3\\). Then \\((y^{-3}-1)/(-3)\\) is about \\(0.333,\ 0.333,\ 0.333\\). All the numbers collapse into a tiny range, so the leftovers and RSS become tiny and \\(\\lambda=-3\\) would <em>look</em> like a great fit. You only changed the ruler, like measuring the same scatter in kilometers instead of millimeters.</p><p>The likelihood has to describe the original \\(y\\), not the re-scaled values. The density of \\(y\\) is the density of the transformed value times how much the transformation stretches the axis, \\(|dg_\\lambda/dy|=y^{\\lambda-1}\\). Taking logs and adding over all points gives \\((\\lambda-1)\\sum\\ln y_i\\). A \\(\\lambda\\) that squashes the data gets a penalty, and one that stretches it gets a bonus, so every \\(\\lambda\\) is judged on the same scale. Check: for \\(\\lambda=1\\) the term is \\(0\\times\\sum\\ln y_i=0\\), so no adjustment is needed.</p></div>'
+   +'<p>The best \\(\\lambda\\) maximizes \\(\\ell\\). Because \\(2[\\ell(\\hat\\lambda)-\\ell(\\lambda)]\\) is about \\(\\chi^2_1\\), the 95% range is every \\(\\lambda\\) with \\(\\ell(\\lambda)\\ge\\ell(\\hat\\lambda)-1.92\\). Your result:</p>'
+   +String.raw`$$\hat\lambda=`+tn(bc.lhat)+String.raw`,\qquad 95\%\ \text{range }`+(bc.loOpen?String.raw`\le `:'')+tn(bc.lo)+String.raw`\text{ to }`+tn(bc.hi)+(bc.hiOpen?String.raw`\text{ or more}`:'')+String.raw`$$`;
+  h+='<h3>8.4 What the transformation you chose says about both functions</h3>'
+   +'<p>For the transformation chosen in step 6 ('+T.label+'), the fitted model on the transformed scale is:</p>'
+   +String.raw`$$\begin{aligned}\hat E[g(y)\mid x]&=`+polyTex(c1)+String.raw`\\ \widehat{\mathrm{Var}}[g(y)\mid x]&=\hat\sigma^2=`+tf(sig2)+String.raw`\quad(\hat\sigma=`+tf(sig)+String.raw`)\end{aligned}$$`
+   +'<p>On this scale the variance is <em>constant by assumption</em>. That is the whole point of the transformation. Going back to \\(y\\):</p><ul>';
+  if(T.lam!==null){
+    const b2=1-T.lam,inv=m=>T.lam===1?m:T.lam===0?Math.exp(m):Math.pow(Math.max(T.lam*m+1,1e-12),1/T.lam);
+    h+='<li><b>Variance.</b> With \\(g\'(\\mu)=\\mu^{\\lambda-1}\\), the delta method gives \\(\\mathrm{Var}[y\\mid x]\\approx\\sigma^2\\mu(x)^{2(1-\\lambda)}=\\sigma^2\\mu(x)^{'+tn(2*b2)+'}\\), so \\(\\mathrm{SD}\\propto\\mu^{'+tn(b2)+'}\\). This is the same \\(b=1-\\lambda\\) as in 8.2.'
+      +(S.sl?' The spread–level regression gave \\(\\hat b='+tn(S.sl.b)+'\\) (95% range '+num(S.sl.lo)+' to '+num(S.sl.hi)+'), and the transformation implies \\(b='+tn(b2)+'\\), which is '+((b2>=S.sl.lo&&b2<=S.sl.hi)?'<b>inside</b> that range':'<b>outside</b> that range')+'.':'')+'</li>';
+    h+='<li><b>Average.</b> Transforming changes what “the average” means. Back-transforming the fit gives the <em>median</em> of \\(y\\) at each \\(x\\), \\(g^{-1}(\\hat E[g(y)\\mid x])\\), not the mean. At \\(x='+tf(xmed)+'\\): the direct fit on the original scale gives '+f3(m0)+' and the back-transformed fit gives '+f3(inv(mT))+'.'
+      +(T.lam===0?' For the log, \\(E[y\\mid x]=\\exp\\bigl(\\hat E[\\ln y\\mid x]+\\sigma^2/2\\bigr)\\), so multiply the median by \\(\\exp(\\hat\\sigma^2/2)='+tf(Math.exp(sig2/2))+'\\) to estimate the mean.':T.lam===1?'':' The mean differs from the median by a small term of order \\(\\sigma^2\\), which you can estimate with the delta method or by simulation.')+'</li>';
+    h+='<li><b>Shape of the average.</b> If \\(f\\) is a straight line on the transformed scale, then on the original scale \\(E[y\\mid x]\\) is <em>curved</em>. If the original average was a straight line, the transformed one is not. That is why Box–Cox and the spread–level plot can give different \\(\\lambda\\), and why “Curve” in step 0 can move them closer.</li>';
+  }else h+='<li>For arcsin √p, a proportion with \\(m\\) trials has variance \\(\\approx 1/(4m)\\) on the transformed scale, so no further power-law formula is needed. The usual better alternative is a binomial GLM.</li>';
+  h+='</ul>'
+   +'<div class="tbl"><table><thead><tr><th></th><th>\\(E[y\\mid x]\\)</th><th>\\(\\mathrm{Var}[y\\mid x]\\)</th></tr></thead><tbody>'
+   +'<tr><td><b>Steps 2–4</b><br>least squares + spread–level</td><td>\\(\\hat y='+polyTex(c0)+'\\)</td><td>'+(S.valid?'\\(\\hat c^{2}\\mu^{2\\cdot'+tn(S.sl.b)+'},\\ \\hat c='+tf(Math.exp(S.sl.mv-S.sl.b*S.sl.mx))+'\\)':'not estimated')+'</td></tr>'
+   +'<tr><td><b>Steps 5–6</b><br>Box–Cox / '+T.label+'</td><td>'+(T.lam!==null?'median \\(=g^{-1}\\bigl('+polyTex(c1)+'\\bigr)\\)':'on the arcsin scale')+'</td><td>'+(T.lam!==null?'\\(\\hat\\sigma^2\\mu^{'+tn(2*(1-T.lam))+'},\\ \\hat\\sigma^2='+tf(sig2)+'\\)':'\\(\\approx 1/(4m)\\)')+'</td></tr>'
+   +'</tbody></table></div>'
+   +'<p style="font-size:13px;color:var(--muted)">The two rows are two different descriptions of the same data. They agree on the variance exponent when the mean function is also right on the transformed scale (see the notes in step 5). When they disagree, look at the mean function first.</p>';
+  const d=S.dec;
+  h+='<h3>8.5 The Box–Cox score as three parts</h3>'
+   +'<p>Let \\(\\mathrm{RSS}_{\\text{line}}\\) be the residual sum of squares of your chosen mean model on the transformed scale, and \\(\\mathrm{RSS}_{\\text{flex}}\\) that of a much more flexible polynomial (degree '+d.dflex+'). Split the data into \\(K='+d.K+'\\) bins of x, let \\(\\hat\\sigma_k^2\\) be the flexible model\'s residual variance in bin \\(k\\) (\\(n_k\\) points), and \\(\\hat\\sigma_p^2=\\mathrm{RSS}_{\\text{flex}}/n\\) the pooled variance. Then the Box–Cox score splits exactly:</p>'
+   +String.raw`$$\ell_{\mathrm{BC}}(\lambda)=\underbrace{-\tfrac12\sum_k n_k\ln\hat\sigma_k^2+(\lambda-1)\sum_i\ln y_i}_{\ell_{\mathrm{ref}}}\;+\;\underbrace{-\tfrac n2\ln\frac{\mathrm{RSS}_{\mathrm{line}}}{\mathrm{RSS}_{\mathrm{flex}}}}_{L_{\mathrm{lin}}\,\le\,0}\;+\;\underbrace{-\tfrac12\Bigl[n\ln\hat\sigma_p^2-\sum_k n_k\ln\hat\sigma_k^2\Bigr]}_{L_{\mathrm{var}}\,\le\,0}$$`
+   +'<p>The algebra: \\(-\\tfrac n2\\ln(\\mathrm{RSS}_{\\text{line}}/n)=-\\tfrac n2\\ln\\hat\\sigma_p^2-\\tfrac n2\\ln(\\mathrm{RSS}_{\\text{line}}/\\mathrm{RSS}_{\\text{flex}})\\), and \\(-\\tfrac n2\\ln\\hat\\sigma_p^2=L_{\\text{var}}-\\tfrac12\\sum_k n_k\\ln\\hat\\sigma_k^2\\). Add the Jacobian term \\((\\lambda-1)\\sum\\ln y_i\\) and the three parts appear. On your data the two sides agree to within '+d.diff.toExponential(1)+' at every \\(\\lambda\\) on the grid.</p>'
+   +'<ul><li>\\(L_{\\text{lin}}\\) is a log-likelihood ratio for “is the line as good as a flexible curve?” It is scale-free and 0 when the line is enough.</li><li>\\(L_{\\text{var}}\\) is Bartlett’s log-likelihood ratio for equal variances across bins. It is scale-free and 0 when all bins have the same variance.</li><li>\\(\\ell_{\\text{ref}}\\) is the Gaussian log-likelihood on the original \\(y\\) scale of the most flexible model (free mean, free variance per bin). It is what remains, and it is where the transformation’s effect on the <em>shape</em> of the errors (normality) is scored.</li></ul>'
+   +'<p>Weighting the three parts, \\(J_w=w_{\\text{norm}}\\ell_{\\text{ref}}+w_{\\text{lin}}L_{\\text{lin}}+w_{\\text{var}}L_{\\text{var}}\\), recovers Box–Cox at \\(w=(1,1,1)\\). The \\(\\chi^2_1\\) cutoff of 1.92 is a valid 95% range only at that setting.</p>';
+  $('r8').innerHTML=h;renderMath();
+}
+/* ---------- wiring ---------- */
+function render(){
+  const q=a=>a;
+  readings();drawScatter();
+  drawResid($('c2'),S.f0.fitted,S.f0.res,S.bins,'fitted value (what the line predicts)',false);
+  drawResid($('c3'),S.f0.fitted,S.f0.res,S.bins,'fitted value (what the line predicts)',true);
+  drawSL();drawBC();drawTune();drawCheck();
+}
+function binOptions(){const s=$('bins');for(let i=3;i<=15;i++){const o=document.createElement('option');o.value=i;o.textContent=i;s.appendChild(o)}}
+function updateGenLabels(){
+  $('oN').textContent=$('N').value;$('oS').textContent=$('fam').value==='binom'?'(fixed)':'+'+$('slope').value+' per unit x';
+  $('slope').disabled=$('fam').value==='binom';$('slopelab').style.opacity=$('fam').value==='binom'?.45:1;
+}
+function fullRun(){
+  if(modeGen()){generate()}
+  updateGenLabels();
+  run();render();
+}
+function onPaste(){
+  const p=parsePaste();
+  if(p.err){$('pmsg').className='msg bad';$('pmsg').textContent=p.err;return}
+  D={x:p.x,y:p.y};$('pmsg').className='msg';$('pmsg').style.color='var(--muted)';$('pmsg').textContent='Using '+p.x.length+' points'+(p.bad?' ('+p.bad+' unreadable lines skipped)':'')+'.';
+  run();render();
+}
+function setMode(){const g=modeGen();$('genbox').hidden=!g;$('pastebox').hidden=g;if(g)fullRun();else onPaste()}
+binOptions();
+document.querySelectorAll('input[name=src]').forEach(e=>e.addEventListener('change',setMode));
+['fam','N','slope','seed'].forEach(id=>$(id).addEventListener('input',()=>{
+  if(modeGen())fullRun();
+}));
+$('resample').addEventListener('click',()=>{$('seed').value=(+$('seed').value||1)+1;fullRun()});
+$('usepaste').addEventListener('click',onPaste);
+['deg','bins'].forEach(id=>$(id).addEventListener('change',()=>{run();render()}));
+['tr','lam'].forEach(id=>$(id).addEventListener('input',()=>{pickTransform();readings();drawCheck()}));
+['wn','wl','wv','lintype'].forEach(id=>$(id).addEventListener('input',()=>{if(S)drawTune()}));
+const setW=(a,b,c)=>{$('wn').value=a;$('wl').value=b;$('wv').value=c;if(S)drawTune()};
+$('pbc').onclick=()=>setW(1,1,1);$('pvar').onclick=()=>setW(0,0,1);$('plin').onclick=()=>setW(0,1,0);$('pnorm').onclick=()=>setW(1,0,0);
+let rt=null,lastW=0;
+new ResizeObserver(()=>{const w=document.querySelector('.wrap').clientWidth;if(w===lastW)return;lastW=w;clearTimeout(rt);rt=setTimeout(()=>{if(S)render()},80)}).observe(document.querySelector('.wrap'));
+fullRun();
+addEventListener('load',()=>{if(S)math()});
+})();
+</script>
+</body>
+</html>
